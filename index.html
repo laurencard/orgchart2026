@@ -439,12 +439,11 @@ const TEAM_COLORS = {
 let _id = 1000;
 function loadSavedData() {
   try {
-    if (typeof localStorage === "undefined") return ensureUnallocatedFromSlack(buildInitialData());
+    if (typeof localStorage === "undefined") return buildInitialData();
     const raw = localStorage.getItem(STORAGE_KEY);
-    const base = raw ? normalizeTeams(JSON.parse(raw)) : buildInitialData();
-    return ensureUnallocatedFromSlack(base);
+    return raw ? normalizeTeams(JSON.parse(raw)) : buildInitialData();
   } catch {
-    return ensureUnallocatedFromSlack(buildInitialData());
+    return buildInitialData();
   }
 }
 const uid = () => `id_${_id++}`;
@@ -528,833 +527,6 @@ const makeTeam = (name, head = null, people = [], subteams = [], logo = null, co
   logo,
   color
 });
-
-// Active Slack members not already placed on the org chart (from slack export).
-const SLACK_UNALLOCATED_MEMBERS = [
-  {
-    "name": "Aaron Walton",
-    "email": "aaron.walton@nftydoor.com"
-  },
-  {
-    "name": "Agustín Cabrera",
-    "email": "agustin.cabrera@nftydoor.com"
-  },
-  {
-    "name": "Amber Scotti",
-    "email": "amber.scotti@nftydoor.com"
-  },
-  {
-    "name": "Amy DeFruscio",
-    "email": "amy.defruscio@nftydoor.com"
-  },
-  {
-    "name": "Ana Sofia Ramirez",
-    "email": "Ana.Ramirez@nftydoor.com"
-  },
-  {
-    "name": "Ardy Ocampo",
-    "email": "ardylyn.ocampo@nftydoor.com"
-  },
-  {
-    "name": "Arianne Marie Fontanilla",
-    "email": "arianne.fontanilla@nftydoor.com"
-  },
-  {
-    "name": "Arunima Deb",
-    "email": "arunima.deb@nftydoor.com"
-  },
-  {
-    "name": "Ashay Brahmbhatt",
-    "email": "ashay.brahmbhatt@nftydoor.com"
-  },
-  {
-    "name": "Batesh Mahmud",
-    "email": "batesh.mahmud@nftydoor.com"
-  },
-  {
-    "name": "Brandon DeMello",
-    "email": "brandon.demello@nftydoor.com"
-  },
-  {
-    "name": "Brena Heiser",
-    "email": "brena.heiser@nftydoor.com"
-  },
-  {
-    "name": "Camilo Santos",
-    "email": "camilo.rodriguez@nftydoor.com"
-  },
-  {
-    "name": "Catalina Leon",
-    "email": "Catalina.Caceres@nftydoor.com"
-  },
-  {
-    "name": "Chase Pfeffer",
-    "email": "chase.pfeffer@nftydoor.com"
-  },
-  {
-    "name": "Cherrielyn Bognot",
-    "email": "cherrielyn.Bognot@nftydoor.com"
-  },
-  {
-    "name": "Christine Aragon",
-    "email": "Christine.Aragon@nftydoor.com"
-  },
-  {
-    "name": "Claudine Encio",
-    "email": "claudine.encio@nftydoor.com"
-  },
-  {
-    "name": "Cleidys Herrera",
-    "email": "Cleidys.Herrera@nftydoor.com"
-  },
-  {
-    "name": "Conrado Gunthardt Moia",
-    "email": "conrado.gunthardt@nftydoor.com"
-  },
-  {
-    "name": "Dana Ferrick",
-    "email": "dana.ferrick@nftydoor.com"
-  },
-  {
-    "name": "Dani V",
-    "email": "daniel.villalobos@nftydoor.com"
-  },
-  {
-    "name": "Daniel Caminsky",
-    "email": "daniel.caminsky@nftydoor.com"
-  },
-  {
-    "name": "Daniel Lopez U",
-    "email": "daniel.urbina@nftydoor.com"
-  },
-  {
-    "name": "Dante Kaddarian",
-    "email": "dante.kaddarian@nftydoor.com"
-  },
-  {
-    "name": "Darin Ngau",
-    "email": "darin.ngau@nftydoor.com"
-  },
-  {
-    "name": "Darlin Yongco",
-    "email": "darlin.yongco@nftydoor.com"
-  },
-  {
-    "name": "Denise Cortez",
-    "email": "denise.cortez@nftydoor.com"
-  },
-  {
-    "name": "Denise Moul",
-    "email": "denise.moul@nftydoor.com"
-  },
-  {
-    "name": "Denise Renteria",
-    "email": "denise.renteria@nftydoor.com"
-  },
-  {
-    "name": "Derek Cioffi",
-    "email": "derek.cioffi@nftydoor.com"
-  },
-  {
-    "name": "Divina Bagayao",
-    "email": "consultant-divina@nftydoor.com"
-  },
-  {
-    "name": "Eduardo Maniago",
-    "email": "eduardo.maniago@nftydoor.com"
-  },
-  {
-    "name": "Elda Arupo",
-    "email": "elda.arupo@nftydoor.com"
-  },
-  {
-    "name": "Elizabeth Williams",
-    "email": "elizabeth.williams@nftydoor.com"
-  },
-  {
-    "name": "Elizer Martinez",
-    "email": "elizer.martinez@nftydoor.com"
-  },
-  {
-    "name": "Ellizah Faye Hamlig",
-    "email": "ellizah.hamlig@nftydoor.com"
-  },
-  {
-    "name": "Emanuel Forlin",
-    "email": "emanuel.forlin@nftydoor.com"
-  },
-  {
-    "name": "Emmett Collins",
-    "email": "emmett.collins@nftydoor.com"
-  },
-  {
-    "name": "Erin McMyn",
-    "email": "erin.mcmyn@nftydoor.com"
-  },
-  {
-    "name": "Esteban Caccin",
-    "email": "esteban.caccin@nftydoor.com"
-  },
-  {
-    "name": "Eugenia Damy",
-    "email": "consultant-eugenia@nftydoor.com"
-  },
-  {
-    "name": "Facundo Sartori",
-    "email": "consultant-facundo-sartori@nftydoor.com"
-  },
-  {
-    "name": "Facundo Yoris",
-    "email": "facundo.yoris@nftydoor.com"
-  },
-  {
-    "name": "Francesca Venezia CXM-8-5PM",
-    "email": "francesca.venezia@nftydoor.com"
-  },
-  {
-    "name": "Franchezka Tugonon",
-    "email": "franchezka.tugonon@nftydoor.com"
-  },
-  {
-    "name": "Francis Mercado",
-    "email": "Francis.Mercado@nftydoor.com"
-  },
-  {
-    "name": "Franco Galfré",
-    "email": "galfre.franco@nftydoor.com"
-  },
-  {
-    "name": "Gabriel Abalde",
-    "email": "gabriel.abalde@nftydoor.com"
-  },
-  {
-    "name": "Gabriel Orozco",
-    "email": "gabriel.penate@nftydoor.com"
-  },
-  {
-    "name": "Gavin Zuschlag",
-    "email": "gavin.zuschlag@nftydoor.com"
-  },
-  {
-    "name": "Gimena Escalante",
-    "email": "gimena.escalante@nftydoor.com"
-  },
-  {
-    "name": "Gina Mae Guil Tenerife",
-    "email": "gina.tenerife@nftydoor.com"
-  },
-  {
-    "name": "Gino Luspo",
-    "email": "gino.luspo@nftydoor.com"
-  },
-  {
-    "name": "Giuliano Antonanzas",
-    "email": "giuliano.antonanzas@nftydoor.com"
-  },
-  {
-    "name": "Goutham Baikadi",
-    "email": "goutham.baikadi@nftydoor.com"
-  },
-  {
-    "name": "Hali Snyder 830 AM-530 PM",
-    "email": "hali.snyder@nftydoor.com"
-  },
-  {
-    "name": "Heather Adkins 930 AM - 630 PM",
-    "email": "heather.adkins@nftydoor.com"
-  },
-  {
-    "name": "Heena Patel",
-    "email": "heena.patel@nftydoor.com"
-  },
-  {
-    "name": "Hillary Tastad",
-    "email": "hillary.tastad@nftydoor.com"
-  },
-  {
-    "name": "Jade Gilbert",
-    "email": "jade.gilbert@nftydoor.com"
-  },
-  {
-    "name": "Jade Wheel",
-    "email": "jade.wheel@nftydoor.com"
-  },
-  {
-    "name": "Jake Allen",
-    "email": "jacob.allen@nftydoor.com"
-  },
-  {
-    "name": "James Angelo Ola",
-    "email": "james.ola@nftydoor.com"
-  },
-  {
-    "name": "James Brower",
-    "email": "james.brower@nftydoor.com"
-  },
-  {
-    "name": "Janel Gumba",
-    "email": "janel.gumba@nftydoor.com"
-  },
-  {
-    "name": "Jastin Tupas",
-    "email": "Jastin.Tupas@nftydoor.com"
-  },
-  {
-    "name": "Jayven Calpito",
-    "email": "Jayven.Calpito@nftydoor.com"
-  },
-  {
-    "name": "Jeannie Beier 830AM -5PM",
-    "email": "jeannie.beier@nftydoor.com"
-  },
-  {
-    "name": "Jefferson Draper",
-    "email": "jefferson.draper@nftydoor.com"
-  },
-  {
-    "name": "Jeneveve Menguito",
-    "email": "jeneveve.Menguito@nftydoor.com"
-  },
-  {
-    "name": "Jeniffer grande",
-    "email": "jeniffer.grande@nftydoor.com"
-  },
-  {
-    "name": "Jennus Ibañez",
-    "email": "jennus.ibanez@nftydoor.com"
-  },
-  {
-    "name": "Jessica Pascale",
-    "email": "jessica.pascale@nftydoor.com"
-  },
-  {
-    "name": "Jessica Price",
-    "email": "jessica.price@nftydoor.com"
-  },
-  {
-    "name": "Jessica Wharton",
-    "email": "jessica.wharton@nftydoor.com"
-  },
-  {
-    "name": "Jhoana Ethil Canlas",
-    "email": "jhoana.canlas@nftydoor.com"
-  },
-  {
-    "name": "Joanna Marie Gondale",
-    "email": "joanna.gondale@nftydoor.com"
-  },
-  {
-    "name": "Joaquin Giacusa",
-    "email": "joaquin.giacusa@nftydoor.com"
-  },
-  {
-    "name": "Joel Esidin",
-    "email": "consultant-joel@nftydoor.com"
-  },
-  {
-    "name": "Jonathan Quiroz Thursday",
-    "email": "jonathan.jimenez@nftydoor.com"
-  },
-  {
-    "name": "Jose Castro",
-    "email": "jose.castro@nftydoor.com"
-  },
-  {
-    "name": "Joseph Mendoza",
-    "email": "joseph.mendoza@nftydoor.com"
-  },
-  {
-    "name": "Joyce Ann Morales",
-    "email": "joyce.morales@nftydoor.com"
-  },
-  {
-    "name": "Joyce Brode",
-    "email": "joyce.brode@nftydoor.com"
-  },
-  {
-    "name": "Jozel Tugade",
-    "email": "jozel.tugade@nftydoor.com"
-  },
-  {
-    "name": "Juan Godoy",
-    "email": "Juan.Godoy@nftydoor.com"
-  },
-  {
-    "name": "Juan Kahez",
-    "email": "juan.kahez@nftydoor.com"
-  },
-  {
-    "name": "Juan P. Ramirez",
-    "email": "juan.ramirez@nftydoor.com"
-  },
-  {
-    "name": "Juan Sebastian Pedroza",
-    "email": "juan.pedroza@nftydoor.com"
-  },
-  {
-    "name": "Julia Cheng",
-    "email": "julia.cheng@nftydoor.com"
-  },
-  {
-    "name": "Julian Perez",
-    "email": "julian.perez@nftydoor.com"
-  },
-  {
-    "name": "Julian Quitero Perdomo",
-    "email": "Julian.Perdomo@nftydoor.com"
-  },
-  {
-    "name": "Justo Medina",
-    "email": "justo.medina@nftydoor.com"
-  },
-  {
-    "name": "Kaela Cho",
-    "email": "kaela.cho@nftydoor.com"
-  },
-  {
-    "name": "Kameron Fisher",
-    "email": "kameron.fisher@nftydoor.com"
-  },
-  {
-    "name": "Karen Jones Mon",
-    "email": "karen.jones@nftydoor.com"
-  },
-  {
-    "name": "Karina Rodriguez Mon",
-    "email": "karina.rodriguez@nftydoor.com"
-  },
-  {
-    "name": "Kendall Sparrow",
-    "email": "kendall.sparrow@nftydoor.com"
-  },
-  {
-    "name": "Kenneth Mendoza",
-    "email": "kenneth.mendoza@nftydoor.com"
-  },
-  {
-    "name": "Kenney Jean-Gilles",
-    "email": "kenny.gilles@nftydoor.com"
-  },
-  {
-    "name": "Kevin Cao",
-    "email": "kevin.cao@nftydoor.com"
-  },
-  {
-    "name": "Kim Jach",
-    "email": "kim.jach@nftydoor.com"
-  },
-  {
-    "name": "Kimberly Todd",
-    "email": "kimberly.todd@nftydoor.com"
-  },
-  {
-    "name": "Kimberly Walsh",
-    "email": "kimberly.walsh@nftydoor.com"
-  },
-  {
-    "name": "Konrad Rywelski",
-    "email": "konrad.rywelski@nftydoor.com"
-  },
-  {
-    "name": "Kostiantyn Ustinov",
-    "email": "kostiantyn.ustinov@nftydoor.com"
-  },
-  {
-    "name": "Kristina Wilson",
-    "email": "kristina.wilson@nftydoor.com"
-  },
-  {
-    "name": "Krystal Collar",
-    "email": "krystal.collar@nftydoor.com"
-  },
-  {
-    "name": "Laura Elasivich",
-    "email": "laura.elasivich@nftydoor.com"
-  },
-  {
-    "name": "Laura Mó",
-    "email": "laura.mo@crombie.dev"
-  },
-  {
-    "name": "Laura Molina",
-    "email": "laura.molina@nftydoor.com"
-  },
-  {
-    "name": "Lauren Moffo",
-    "email": "lauren.moffo@nftydoor.com"
-  },
-  {
-    "name": "Leandro Bustos",
-    "email": "leandro.bustos@nftydoor.com"
-  },
-  {
-    "name": "Leilanie Ascaño",
-    "email": "leilanie.ascano@nftydoor.com"
-  },
-  {
-    "name": "Levie Siega",
-    "email": "levie.siega@nftydoor.com"
-  },
-  {
-    "name": "Lissette Fernandez",
-    "email": "lissette.fernandez@nftydoor.com"
-  },
-  {
-    "name": "Lucía Monti",
-    "email": "lucia.monti@nftydoor.com"
-  },
-  {
-    "name": "Luis Ramos",
-    "email": "consultant-luis@nftydoor.com"
-  },
-  {
-    "name": "Luisa Saavedra",
-    "email": "luisa.piraneque@nftydoor.com"
-  },
-  {
-    "name": "Luisina Escobar Gentile",
-    "email": "luisina.escobar@nftydoor.com"
-  },
-  {
-    "name": "Mandy Brandon",
-    "email": "mandy.brandon@nftydoor.com"
-  },
-  {
-    "name": "Marc Ashley Cruzada",
-    "email": "marc.cruzada@nftydoor.com"
-  },
-  {
-    "name": "Marco Salazar",
-    "email": "marco.salazar@nftydoor.com"
-  },
-  {
-    "name": "Marcos Iglesias",
-    "email": "marcos.iglesias@nftydoor.com"
-  },
-  {
-    "name": "Margarita Yance",
-    "email": "margartia.yance@nftydoor.com"
-  },
-  {
-    "name": "Marimel Fuentes",
-    "email": "marimel.fuentes@nftydoor.com"
-  },
-  {
-    "name": "Mark Cameron",
-    "email": "mark.cameron@nftydoor.com"
-  },
-  {
-    "name": "Mark Murfin",
-    "email": "mark.murfin@nftydoor.com"
-  },
-  {
-    "name": "Martín Nicolás Eusebio",
-    "email": "consultant-eusebio@nftydoor.com"
-  },
-  {
-    "name": "Mary Macutay",
-    "email": "mary.macutay@nftydoor.com"
-  },
-  {
-    "name": "Matias Peressutti",
-    "email": "consultant-matias@nftydoor.com"
-  },
-  {
-    "name": "Megan Gray CXM",
-    "email": "megan.gray@nftydoor.com"
-  },
-  {
-    "name": "Melany Kunzi",
-    "email": "consultant-melany@nftydoor.com"
-  },
-  {
-    "name": "Mia Movida",
-    "email": "consultant-mia@nftydoor.com"
-  },
-  {
-    "name": "Miezy Beatrice Aquino",
-    "email": "consultant-miezy@nftydoor.com"
-  },
-  {
-    "name": "Miguel Storani",
-    "email": "miguel.storani@nftydoor.com"
-  },
-  {
-    "name": "Milken Alcover",
-    "email": "milken.alcover@nftydoor.com"
-  },
-  {
-    "name": "Müller Nicolas",
-    "email": "nicolas.muller@nftydoor.com"
-  },
-  {
-    "name": "Nevaeh Chavez",
-    "email": "nevaeh.chavez@nftydoor.com"
-  },
-  {
-    "name": "Niall Cummins",
-    "email": "niall.cummins@nftydoor.com"
-  },
-  {
-    "name": "Nick Chene",
-    "email": "nicholas.chene@nftydoor.com"
-  },
-  {
-    "name": "Nicolas Fridman",
-    "email": "consultant-nicolas-fridman@nftydoor.com"
-  },
-  {
-    "name": "Nicolas Gabrieloni",
-    "email": "nicolas.gabrieloni@nftydoor.com"
-  },
-  {
-    "name": "Niña Marie Galang",
-    "email": "nina.galang@nftydoor.com"
-  },
-  {
-    "name": "Omar Medina",
-    "email": "omar.medina@nftydoor.com"
-  },
-  {
-    "name": "Ornella Grigolato",
-    "email": "ornella.grigolato@nftydoor.com"
-  },
-  {
-    "name": "Pablo Gabriel Ramon Basualdo",
-    "email": "pablogabriel.ramonbasualdo@nftydoor.com"
-  },
-  {
-    "name": "Pablo Vittori",
-    "email": "pablo.vittori@nftydoor.com"
-  },
-  {
-    "name": "Patrick Williams",
-    "email": "patrick.williams@nftydoor.com"
-  },
-  {
-    "name": "Paula Escobar",
-    "email": "maria.escobar@nftydoor.com"
-  },
-  {
-    "name": "Priscilla Feliciano",
-    "email": "priscilla.feliciano@nftydoor.com"
-  },
-  {
-    "name": "Priyanka Naskar",
-    "email": "priyanka.naskar@nftydoor.com"
-  },
-  {
-    "name": "Quino Carlo Miguel",
-    "email": "Quino.Miguel@nftydoor.com"
-  },
-  {
-    "name": "Rachel Reber",
-    "email": "rachel.reber@nftydoor.com"
-  },
-  {
-    "name": "Raquel Consulta",
-    "email": "raquel.consulta@nftydoor.com"
-  },
-  {
-    "name": "Rojohn Mobe",
-    "email": "rojohn.mobe@nftydoor.com"
-  },
-  {
-    "name": "Ron Tiglao",
-    "email": "ron.tiglao@nftydoor.com"
-  },
-  {
-    "name": "Ronnie S. Seroyla",
-    "email": "ronnie.seroyla@nftydoor.com"
-  },
-  {
-    "name": "Roque Glisci",
-    "email": "consultant-roque@nftydoor.com"
-  },
-  {
-    "name": "Ryan Pangilinan",
-    "email": "ryan.pangilinan@nftydoor.com"
-  },
-  {
-    "name": "Sanidhya Wakdikar",
-    "email": "sanidhya.wakdikar@nftydoor.com"
-  },
-  {
-    "name": "Sanjiv Gautam",
-    "email": "sanjiv.gautam@nftydoor.com"
-  },
-  {
-    "name": "Santino Pinnola",
-    "email": "santino.pinnola@nftydoor.com"
-  },
-  {
-    "name": "Sarah Tubos",
-    "email": "sarah.tubos@nftydoor.com"
-  },
-  {
-    "name": "Sha Payton-Thompson",
-    "email": "sha.payton-thompson@nftydoor.com"
-  },
-  {
-    "name": "Shane Morton",
-    "email": "shane.morton@nftydoor.com"
-  },
-  {
-    "name": "Shelton Colter",
-    "email": "shelton.colter@nftydoor.com"
-  },
-  {
-    "name": "Sherley Diaz",
-    "email": "sherley.orjuela@nftydoor.com"
-  },
-  {
-    "name": "Shiela May Jaim",
-    "email": "shiela.jaim@nftydoor.com"
-  },
-  {
-    "name": "Simon",
-    "email": "consultant-simon@nftydoor.com"
-  },
-  {
-    "name": "Stacie Cappadona",
-    "email": "stacie.cappadona@nftydoor.com"
-  },
-  {
-    "name": "Stacy Phillips",
-    "email": "stacy.phillips@nftydoor.com"
-  },
-  {
-    "name": "Steve Wynne",
-    "email": "steven.wynne@nftydoor.com"
-  },
-  {
-    "name": "Sunni Balta",
-    "email": "samantha.balta@nftydoor.com"
-  },
-  {
-    "name": "Surendra Avaduta",
-    "email": "surendra.avaduta@nftydoor.com"
-  },
-  {
-    "name": "Tiffany Wirfs",
-    "email": "tiffany.wirfs@nftydoor.com"
-  },
-  {
-    "name": "Tomás Cravero",
-    "email": "tomas.cravero@nftydoor.com"
-  },
-  {
-    "name": "Trisha Anne Lapuz",
-    "email": "trisha.lapuz@nftydoor.com"
-  },
-  {
-    "name": "Valentin Sigaudo",
-    "email": "valentin.sigaudo@nftydoor.com"
-  },
-  {
-    "name": "Valentina Carrión",
-    "email": "valentina.zamora@nftydoor.com"
-  },
-  {
-    "name": "Valerie Medina",
-    "email": "valerie.medina@nftydoor.com"
-  },
-  {
-    "name": "Van Huynh",
-    "email": "van.huynh@nftydoor.com"
-  },
-  {
-    "name": "Vicki Withrow",
-    "email": "vicki.withrow@nftydoor.com"
-  },
-  {
-    "name": "Victoria DeLuce",
-    "email": "victoria.deluce@nftydoor.com"
-  },
-  {
-    "name": "Vu Nguyen",
-    "email": "vu.nguyen@nftydoor.com"
-  },
-  {
-    "name": "Waldemar Galizzi",
-    "email": "consultant-waldemar@nftydoor.com"
-  }
-];
-
-function normalizePersonKey(name) {
-  return String(name || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function personKeysMatch(a, b) {
-  const na = normalizePersonKey(a);
-  const nb = normalizePersonKey(b);
-  if (!na || !nb) return false;
-  if (na === nb) return true;
-  if (na.includes(nb) || nb.includes(na)) return true;
-  const stop = new Set(["jr", "sr", "ii", "iii", "iv"]);
-  const ta = na.split(" ").filter(t => t.length > 1 && !stop.has(t));
-  const tb = nb.split(" ").filter(t => t.length > 1 && !stop.has(t));
-  if (ta.length >= 2 && tb.length >= 2) {
-    if (ta[0] + " " + ta[ta.length - 1] === tb[0] + " " + tb[tb.length - 1]) return true;
-    if (ta[ta.length - 1] === tb[tb.length - 1] && (ta[0].startsWith(tb[0]) || tb[0].startsWith(ta[0]))) return true;
-  }
-  if (ta.length === 1 && tb[0] === ta[0]) return true;
-  if (tb.length === 1 && ta[0] === tb[0]) return true;
-  return false;
-}
-
-const NAME_ALIASES = [["frank angeles", "francis angeles"], ["duvan villarreal", "duvan chalar"], ["vladimir daanoy", "vladmir daanoy"], ["stacie cappadona", "stacie cappadonna"], ["heather adkins", "heather atkins"], ["jeneveve menguito", "jenevieve menguito"], ["jose castro", "jose castor acuna"], ["luisa saavedra", "luisa prianeque"], ["sherley diaz", "sherley orjuela"], ["gean carlo piza", "gean calderon"], ["sanidhya wakdikar", "andy wakdikar"], ["muller nicolas", "nicolas muller"]];
-function namesAreSamePerson(a, b) {
-  if (personKeysMatch(a, b)) return true;
-  const na = normalizePersonKey(a);
-  const nb = normalizePersonKey(b);
-  return NAME_ALIASES.some(([x, y]) => na === x && (nb === y || personKeysMatch(nb, y)) || nb === x && (na === y || personKeysMatch(na, y)) || na === y && (nb === x || personKeysMatch(nb, x)) || nb === y && (na === x || personKeysMatch(na, x)));
-}
-function isRemovedPerson(name) {
-  const n = normalizePersonKey(name);
-  if (!n) return false;
-  if (n === "michele" || n.startsWith("michele farina")) return true;
-  if (n === "princess" || n.startsWith("princess lagman")) return true;
-  if (n === "shanae" || n.startsWith("shanae mckenzie") || n.startsWith("shanae mackenzie")) return true;
-  return false;
-}
-
-function ensureUnallocatedFromSlack(teams) {
-  if (!Array.isArray(teams)) return teams;
-  const clone = (list) => list.map(t => ({ ...t, people: [...(t.people || [])], subteams: clone(t.subteams || []) }));
-  let next = clone(teams);
-  const existing = flattenPeople(next);
-  const names = existing.map(p => p.name);
-  const isKnown = (m) => isRemovedPerson(m.name) || names.some(n => namesAreSamePerson(n, m.name));
-  const missing = SLACK_UNALLOCATED_MEMBERS.filter(m => !isKnown(m)).map(m =>
-    makePerson(m.name, "", null, false, null)
-  );
-  const findUnallocated = (list) => {
-    for (const t of list) {
-      if (t.name === "Unallocated") return t;
-      const nested = findUnallocated(t.subteams || []);
-      if (nested) return nested;
-    }
-    return null;
-  };
-  if (!findUnallocated(next)) {
-    next = [...next, makeTeam("Unallocated", null, [], [], null, "slate")];
-  }
-  if (missing.length === 0) return next;
-  const attach = (list) => list.map(t => {
-    if (t.name === "Unallocated") {
-      return { ...t, people: [...(t.people || []), ...missing] };
-    }
-    return { ...t, subteams: attach(t.subteams || []) };
-  });
-  return attach(next);
-}
 function NFTYDoorLogo({
   size = 40
 }) {
@@ -1509,6 +681,41 @@ function isPlacedPerson(name) {
   const n = name.trim();
   return PLACED_PATTERNS.some(re => re.test(n));
 }
+function normalizePersonKey(name) {
+  return String(name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function personKeysMatch(a, b) {
+  const na = normalizePersonKey(a);
+  const nb = normalizePersonKey(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.includes(nb) || nb.includes(na)) return true;
+  const stop = new Set(["jr", "sr", "ii", "iii", "iv"]);
+  const ta = na.split(" ").filter(t => t.length > 1 && !stop.has(t));
+  const tb = nb.split(" ").filter(t => t.length > 1 && !stop.has(t));
+  if (ta.length >= 2 && tb.length >= 2) {
+    if (ta[0] + " " + ta[ta.length - 1] === tb[0] + " " + tb[tb.length - 1]) return true;
+    if (ta[ta.length - 1] === tb[tb.length - 1] && (ta[0].startsWith(tb[0]) || tb[0].startsWith(ta[0]))) return true;
+  }
+  if (ta.length === 1 && tb[0] === ta[0]) return true;
+  if (tb.length === 1 && ta[0] === tb[0]) return true;
+  return false;
+}
+const NAME_ALIASES = [["frank angeles", "francis angeles"], ["duvan villarreal", "duvan chalar"], ["vladimir daanoy", "vladmir daanoy"], ["stacie cappadona", "stacie cappadonna"], ["heather adkins", "heather atkins"], ["jeneveve menguito", "jenevieve menguito"], ["jose castro", "jose castor acuna"], ["luisa saavedra", "luisa prianeque"], ["sherley diaz", "sherley orjuela"], ["gean carlo piza", "gean calderon"], ["sanidhya wakdikar", "andy wakdikar"], ["muller nicolas", "nicolas muller"]];
+function namesAreSamePerson(a, b) {
+  if (personKeysMatch(a, b)) return true;
+  const na = normalizePersonKey(a);
+  const nb = normalizePersonKey(b);
+  return NAME_ALIASES.some(([x, y]) => na === x && (nb === y || personKeysMatch(nb, y)) || nb === x && (na === y || personKeysMatch(na, y)) || na === y && (nb === x || personKeysMatch(nb, x)) || nb === y && (na === x || personKeysMatch(na, x)));
+}
+function isRemovedPerson(name) {
+  const n = normalizePersonKey(name);
+  if (!n) return false;
+  if (n === "michele" || n.startsWith("michele farina")) return true;
+  if (n === "princess" || n.startsWith("princess lagman")) return true;
+  if (n === "shanae" || n.startsWith("shanae mckenzie") || n.startsWith("shanae mackenzie")) return true;
+  return false;
+}
 function findInRoster(roster, ...keys) {
   const lowerKeys = keys.map(k => k.toLowerCase());
   return roster.find(p => {
@@ -1528,7 +735,8 @@ function buildInitialData() {
   const open = title => makePerson("Open", title, null, true);
   const pq = makeTeam("PQ", mk("Kara Schlitt", "Department Head — NFTY"), [mk("Ma. Lousiah Cadiah Arceo", "Team Lead — Connext"), mk("Angelica Mae Pascual Montefalcon", "Credit/ID/Property Validation — Connext"), mk("Francis Angeles", "Credit/ID/Property Validation — Connext"), mk("Henry Del Rosario", "Collateral / Property Valuation — Connext"), mk("Jimmark Avillon", "Credit/ID/Property Validation — Connext"), mk("Jonamie Gumayagay", "Credit/ID/Property Validation — Connext"), mk("Katherine Marabulas", "Credit/ID/Property Validation — Connext"), mk("Nelson Francisco", "Credit/ID/Property Validation — Connext"), mk("Sol Alderete", "Collateral / Property Valuation — Crombie"), mk("Juan Marticorena", "Collateral / Property Valuation — Crombie"), mk("Julieta Navarro", "Collateral / Property Valuation — Connext"), mk("Charis De Guzman", "Credit/ID/Property Validation — Connext"), mk("Ran Tiglao", "Credit/ID/Property Validation — Connext"), mk("Kimberly Walsh", "Collateral / Property Valuation — Contractor"), mk("Desiree Macutay", "Credit/ID/Property Validation — Connext"), mk("Dana Ferrick", "Collateral / Property Valuation — NFTY"), mk("Criselle Barbosa", "Credit/ID/Property Validation — Connext"), mk("Eduardo Maniago Jr.", "Credit/ID/Property Validation — Connext"), mk("Ryan Christopher Pangilinan", "Credit/ID/Property Validation — Connext"), mk("Ralf Cesar", "Credit/ID/Property Validation — NFTY"), mk("Connor Toften", "Credit/ID/Property Validation — NFTY"), mk("Luisa Prianeque", "Credit/ID/Property Validation — Connext"), mk("Camilo Rodriguez-Santos", "Credit/ID/Property Validation — Connext"), mk("Juan Pedroza", "Credit/ID/Property Validation — Connext"), mk("Catalina Leon", "Credit/ID/Property Validation — Connext"), mk("Mailyn Stor", "Credit/ID/Property Validation — Connext"), mk("Jose Castor Acuna", "Credit/ID/Property Validation — Connext"), mk("Lina Fajardo", "Credit/ID/Property Validation — Connext"), mk("Laura Mendez Onrisa", "Credit/ID/Property Validation — Connext"), mk("Daniel Lopez", "Credit/ID/Property Validation — Connext"), mk("Jonathan Quiroz Jimenez", "Credit/ID/Property Validation — Connext"), mk("Gabriel Orozco", "Valuations — Connext")], [], null, "amber");
   const dti = makeTeam("DTI", mk("Shanice Robinson", "Department Head — NFTY"), [mk("Ishan Patnaik", "Lead Analyst — UpWork"), mk("Ana Maria Plaza", "DTI Analyst — Connext"), mk("Ana Sofia", "DTI Analyst — Connext"), mk("Anna Karen Golpeo", "DTI Analyst — Connext"), mk("Ardylyn Ocampo", "DTI Analyst — Connext"), mk("Cleidys Herrera Bolano", "DTI Analyst — Connext"), mk("Cristine Joy Zerna", "DTI Analyst — Connext"), mk("Gean Calderon", "DTI Analyst — Connext"), mk("Julian Perdomo", "DTI Analyst — Connext"), mk("LJ Basilio", "DTI Analyst — Connext"), mk("Maria Manrique", "DTI Analyst — Connext"), mk("Omar Medina", "DTI Analyst — Connext"), mk("Quinn Baxal", "DTI Analyst — Connext"), mk("Raquel Consulta", "DTI Analyst — UpWork"), mk("Rodeth Cabalida", "DTI Analyst — UpWork"), mk("Rohit Jha", "DTI Analyst — UpWork"), mk("Sherley Orjuela", "DTI Analyst — Connext"), mk("Vijay Shanbhag", "DTI Analyst — UpWork"), mk("Maria Paula Wilches Escobar", "DTI Analyst — Connext"), mk("Mindy Gambrell", "DTI Analyst — NFTY")], [], null, "rose");
-  const title = makeTeam("Title", null, [], [makeTeam("Co-Head", mk("Rylee Crawford", "Co-Head — NFTY"), [], [], null, "violet"), makeTeam("Co-Head", mk("Gena Giron-Pace", "Co-Head — NFTY"), [], [], null, "violet"), makeTeam("Analysts", null, [mk("Josh Singian", "Sr. Title Analyst / Team Lead — Connext"), mk("Mandy Hernandez", "Sr. Title Analyst / Team Lead — NFTY"), mk("Kazelyn De Jesus", "Sr. Team Member — Connext"), mk("Alex Pilapil", "Analyst — Connext"), mk("Alyca Rondina", "Analyst — Connext"), mk("Amber Scotti", "Sr. Analyst — NFTY"), mk("Anne Corpuz", "Analyst — Connext"), mk("Arianne Fontanilla", "Insurance / Analyst — Connext"), mk("Divina Bagayao", "Insurance — Connext"), mk("Duvan Chalar", "Analyst — Connext"), mk("Francis Mercado", "Analyst — Connext"), mk("James Ola", "Analyst — Connext"), mk("Jenevieve Menguito", "Analyst — Connext"), mk("Jhoana Canlas", "Analyst — Connext"), mk("Joseph Mendoza", "Analyst (Insurance) — Connext"), mk("Jozel Tugade", "Analyst — Connext"), mk("Kenneth Mendoza", "Analyst — Connext"), mk("Kim Todd", "Sr. Analyst — NFTY"), mk("Kris Maniaul", "Analyst — Connext"), mk("Quino Carlo Miguel", "Analyst — Connext"), mk("Ron Tiglao", "Analyst (Insurance) — Connext"), mk("Shamille Arcilla", "Analyst — Connext"), mk("Sunni Balta", "Sr. Analyst — Connext"), mk("Van Huynh", "Sr. Analyst — NFTY"), mk("Brandon Ybarra", "Sr. Analyst — NFTY"), mk("Erin Haggerty", "Sr. Analyst — NFTY")], [], null, "violet")], null, "violet");
+  const titleAnalysts = [mk("Josh Singian", "Sr. Title Analyst / Team Lead — Connext"), mk("Mandy Hernandez", "Sr. Title Analyst / Team Lead — NFTY"), mk("Kazelyn De Jesus", "Sr. Team Member — Connext"), mk("Alex Pilapil", "Analyst — Connext"), mk("Alyca Rondina", "Analyst — Connext"), mk("Amber Scotti", "Sr. Analyst — NFTY"), mk("Anne Corpuz", "Analyst — Connext"), mk("Arianne Fontanilla", "Insurance / Analyst — Connext"), mk("Divina Bagayao", "Insurance — Connext"), mk("Duvan Chalar", "Analyst — Connext"), mk("Francis Mercado", "Analyst — Connext"), mk("James Ola", "Analyst — Connext"), mk("Jenevieve Menguito", "Analyst — Connext"), mk("Jhoana Canlas", "Analyst — Connext"), mk("Joseph Mendoza", "Analyst (Insurance) — Connext"), mk("Jozel Tugade", "Analyst — Connext"), mk("Kenneth Mendoza", "Analyst — Connext"), mk("Kim Todd", "Sr. Analyst — NFTY"), mk("Kris Maniaul", "Analyst — Connext"), mk("Quino Carlo Miguel", "Analyst — Connext"), mk("Ron Tiglao", "Analyst (Insurance) — Connext"), mk("Shamille Arcilla", "Analyst — Connext"), mk("Sunni Balta", "Sr. Analyst — Connext"), mk("Van Huynh", "Sr. Analyst — NFTY"), mk("Brandon Ybarra", "Sr. Analyst — NFTY"), mk("Erin Haggerty", "Sr. Analyst — NFTY")];
+  const title = makeTeam("Title", null, [], [makeTeam("Co-Head", mk("Rylee Crawford", "Co-Head — NFTY"), [], [], null, "violet"), makeTeam("Co-Head", mk("Gena Giron-Pace", "Co-Head — NFTY"), [], [], null, "violet"), makeTeam("Analysts", null, titleAnalysts, [], null, "violet")], null, "violet");
   const closing = makeTeam("Closing", null, [mk("Sharymynne Frilles", "Closing Analyst — Connext"), mk("Margarita Yance", "Closing Analyst — Connext"), mk("Sheena Ello", "Closing Analyst — Connext"), mk("Valentina Carrion", "Closing Analyst — Connext"), mk("Daniel Bell", "Closing Analyst — Connext"), mk("Lily Kha", "Funder Closing Analyst — NFTY")], [], null, "pink");
   const postClosing = makeTeam("Post Closing", mk("Brie Williams", "Department Head — NFTY"), [mk("Constanza Rotela", "Team Lead — Crombie"), mk("Kei Masuzawa", "Senior Clearing Associate — NFTY"), mk("Nicolas Rois", "Data Entry — Connext"), mk("Sarah Jane Jumawan", "Data Entry — Connext"), mk("Silvia Huerta", "Clearing Associate — NFTY")], [], null, "teal");
   const operations = makeTeam("Operations", mk("Jana Clemens", "Head of Operations"), [], [pq, dti, title, closing, postClosing], null, "purple");
@@ -1580,16 +788,6 @@ function buildInitialData() {
     seen.add(key);
     return true;
   }).map(person => makePerson(person.name, person.title || person.role || "", person.workingHours ?? null, person.isTBD, person.photoUrl ?? null));
-  SLACK_UNALLOCATED_MEMBERS.forEach(m => {
-    const key = m.name.toLowerCase().trim();
-    if (seen.has(key)) return;
-    if (isRemovedPerson(m.name)) return;
-    if (isNamePlaced(m.name, placedNames) || isPlacedPerson(m.name)) return;
-    if (placedList.some(placed => namesAreSamePerson(m.name, placed))) return;
-    if (unallocatedPeople.some(p => namesAreSamePerson(p.name, m.name))) return;
-    seen.add(key);
-    unallocatedPeople.push(makePerson(m.name, "", null, false, null));
-  });
   const unallocated = makeTeam("Unallocated", null, unallocatedPeople, [], null, "slate");
   return [management, unallocated];
 }
@@ -1857,58 +1055,355 @@ function injectPersonHead(list, teamId, person) {
     subteams: injectPersonHead(t.subteams || [], teamId, person)
   });
 }
-function PersonCard({
+const COLOR_HEX = {
+  yellow: "#ca8a04",
+  purple: "#9333ea",
+  green: "#16a34a",
+  pink: "#db2777",
+  blue: "#2563eb",
+  red: "#dc2626",
+  cyan: "#0891b2",
+  orange: "#ea580c",
+  slate: "#475569",
+  violet: "#7c3aed",
+  emerald: "#059669",
+  amber: "#d97706",
+  rose: "#e11d48",
+  indigo: "#4f46e5",
+  teal: "#0d9488"
+};
+const CARD_W = 236;
+const CARD_H = 142;
+const ORG_H = 86;
+const H_GAP = 26;
+const V_GAP = 62;
+const DEFAULT_EXPAND_DEPTH = 2;
+const Maximize = ({
+  size = 24,
+  className
+}) => React.createElement("svg", svgProps(size, className), React.createElement("path", {
+  d: "M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"
+}));
+const MoreVertical = ({
+  size = 24,
+  className
+}) => React.createElement("svg", svgProps(size, className), React.createElement("circle", {
+  cx: "12",
+  cy: "5",
+  r: "1"
+}), React.createElement("circle", {
+  cx: "12",
+  cy: "12",
+  r: "1"
+}), React.createElement("circle", {
+  cx: "12",
+  cy: "19",
+  r: "1"
+}));
+function teamColorKey(team, fallback = "blue") {
+  return team && team.color && COLOR_HEX[team.color] ? team.color : fallback;
+}
+function colorHex(key) {
+  return COLOR_HEX[key] || COLOR_HEX.blue;
+}
+function findTeamById(list, id) {
+  for (const t of list || []) {
+    if (t.id === id) return t;
+    const found = findTeamById(t.subteams || [], id);
+    if (found) return found;
+  }
+  return null;
+}
+function findPersonMeta(list, personId, parent = null) {
+  for (const t of list || []) {
+    if (t.head?.id === personId) return {
+      team: t,
+      person: t.head,
+      isHead: true,
+      parent
+    };
+    const member = (t.people || []).find(p => p.id === personId);
+    if (member) return {
+      team: t,
+      person: member,
+      isHead: false,
+      parent
+    };
+    const nested = findPersonMeta(t.subteams || [], personId, t);
+    if (nested) return nested;
+  }
+  return null;
+}
+function flattenTeams(list, acc = []) {
+  (list || []).forEach(t => {
+    acc.push(t);
+    flattenTeams(t.subteams || [], acc);
+  });
+  return acc;
+}
+function personVisible(person, showOpenRoles) {
+  return person && (showOpenRoles || !person.isTBD);
+}
+function buildChartNodeFromTeam(team, inheritedColor, showOpenRoles, depth) {
+  const color = teamColorKey(team, inheritedColor);
+  const children = [];
+  (team.people || []).filter(p => personVisible(p, showOpenRoles)).forEach(p => {
+    children.push({
+      id: p.id,
+      kind: "person",
+      person: p,
+      teamId: team.id,
+      teamName: team.name,
+      color,
+      isHead: false,
+      children: [],
+      depth: depth + 1
+    });
+  });
+  (team.subteams || []).forEach(st => {
+    if (st.name === "Unallocated") return;
+    const child = buildChartNodeFromTeam(st, color, showOpenRoles, depth + 1);
+    if (child) children.push(child);
+  });
+  if (personVisible(team.head, showOpenRoles)) {
+    return {
+      id: team.head.id,
+      kind: "person",
+      person: team.head,
+      teamId: team.id,
+      teamName: team.name,
+      color,
+      isHead: true,
+      children,
+      depth
+    };
+  }
+  return {
+    id: "team:" + team.id,
+    kind: "org",
+    person: null,
+    teamId: team.id,
+    teamName: team.name,
+    color,
+    isHead: false,
+    children,
+    depth
+  };
+}
+function buildChartForest(teams, showOpenRoles) {
+  const roots = [];
+  (teams || []).forEach(t => {
+    if (t.name === "Unallocated") return;
+    roots.push(buildChartNodeFromTeam(t, teamColorKey(t, "blue"), showOpenRoles, 0));
+  });
+  return roots;
+}
+function walkChart(nodes, fn, parent = null) {
+  (nodes || []).forEach(n => {
+    fn(n, parent);
+    walkChart(n.children, fn, n);
+  });
+}
+function findChartNode(nodes, id) {
+  for (const n of nodes || []) {
+    if (n.id === id) return n;
+    const found = findChartNode(n.children, id);
+    if (found) return found;
+  }
+  return null;
+}
+function ancestorIdsFor(nodes, targetId, trail = []) {
+  for (const n of nodes || []) {
+    if (n.id === targetId) return trail;
+    const found = ancestorIdsFor(n.children, targetId, trail.concat(n.id));
+    if (found) return found;
+  }
+  return null;
+}
+function collectDefaultCollapsed(nodes, into = new Set()) {
+  walkChart(nodes, n => {
+    if (n.depth >= DEFAULT_EXPAND_DEPTH && (n.children || []).length) into.add(n.id);
+  });
+  return into;
+}
+function nodeHeight(node) {
+  return node.kind === "org" ? ORG_H : CARD_H;
+}
+function measureChart(node, collapsed) {
+  const kids = !collapsed.has(node.id) && node.children ? node.children : [];
+  if (!kids.length) {
+    node._w = CARD_W;
+    return CARD_W;
+  }
+  const total = kids.reduce((sum, ch) => sum + measureChart(ch, collapsed), 0) + H_GAP * (kids.length - 1);
+  node._w = Math.max(CARD_W, total);
+  return node._w;
+}
+function placeChart(node, left, top, collapsed, positions, links) {
+  const x = left + (node._w - CARD_W) / 2;
+  const h = nodeHeight(node);
+  positions.push({
+    node,
+    x,
+    y: top,
+    w: CARD_W,
+    h
+  });
+  const kids = !collapsed.has(node.id) && node.children ? node.children : [];
+  if (!kids.length) return;
+  const childTop = top + h + V_GAP;
+  let cursor = left;
+  const childCenters = [];
+  kids.forEach(ch => {
+    placeChart(ch, cursor, childTop, collapsed, positions, links);
+    childCenters.push({
+      x: cursor + ch._w / 2,
+      y: childTop
+    });
+    cursor += ch._w + H_GAP;
+  });
+  links.push({
+    fromX: x + CARD_W / 2,
+    fromY: top + h,
+    children: childCenters
+  });
+}
+function layoutForest(roots, collapsed) {
+  const positions = [];
+  const links = [];
+  let left = 40;
+  let maxH = 0;
+  roots.forEach(root => {
+    measureChart(root, collapsed);
+    placeChart(root, left, 56, collapsed, positions, links);
+    left += root._w + 80;
+  });
+  positions.forEach(p => {
+    maxH = Math.max(maxH, p.y + p.h);
+  });
+  return {
+    positions,
+    links,
+    width: Math.max(left, 800),
+    height: Math.max(maxH + 80, 600)
+  };
+}
+function SiftAvatar({
   person,
-  accent,
-  onUpdate,
-  onDelete,
-  isSearchMatch
+  size = 52,
+  color
 }) {
-  const [editing, setEditing] = useState(false);
+  if (person?.photoUrl) {
+    return React.createElement("img", {
+      src: person.photoUrl,
+      alt: "",
+      className: "sift-avatar",
+      style: {
+        width: size,
+        height: size
+      }
+    });
+  }
+  const initials = getInitials(person?.name);
+  return React.createElement("div", {
+    className: "sift-avatar sift-avatar-fallback",
+    style: {
+      width: size,
+      height: size,
+      background: color,
+      fontSize: size * 0.34
+    }
+  }, person?.isTBD ? "?" : initials);
+}
+function EditPersonDrawer({
+  person,
+  teams,
+  meta,
+  onClose,
+  onSave,
+  onDelete,
+  onMove,
+  onMakeHead,
+  onAddPerson,
+  onAddSubteam
+}) {
   const [draft, setDraft] = useState(() => normalizePerson({
     ...person
   }));
-  const isTBD = person.isTBD;
-  const title = person.title || person.role || "";
+  const teamOptions = flattenTeams(teams).filter(t => t.name !== "NFTY" || true);
   const save = () => {
-    onUpdate(normalizePerson({
+    onSave(normalizePerson({
       ...draft
     }));
-    setEditing(false);
+    onClose();
   };
-  const cancel = () => {
-    setDraft(normalizePerson({
-      ...person
-    }));
-    setEditing(false);
-  };
-  if (editing) {
-    return React.createElement("div", {
-      className: `bg-white rounded-lg shadow-md border-2 ${accent.border} p-4 w-64 space-y-2`,
-      onClick: e => e.stopPropagation()
-    }, React.createElement("input", {
-      className: "w-full border rounded px-2 py-1 text-sm",
-      placeholder: "Name",
-      value: draft.name,
-      onChange: e => setDraft({
-        ...draft,
-        name: e.target.value
-      })
-    }), React.createElement("input", {
-      className: "w-full border rounded px-2 py-1 text-sm",
-      placeholder: "Title",
-      value: draft.title || "",
-      onChange: e => setDraft({
-        ...draft,
-        title: e.target.value
-      })
-    }), React.createElement("div", {
-      className: `w-full border-2 border-dashed rounded px-2 py-3 text-center text-xs cursor-pointer transition ${draft.photoUrl ? "border-green-300 bg-green-50" : "border-gray-300 hover:border-blue-400 hover:bg-blue-50"}`,
-      onDragOver: e => e.preventDefault(),
-      onDrop: e => {
-        e.preventDefault();
-        const f = e.dataTransfer.files?.[0];
-        if (f?.type.startsWith("image/")) {
+  return React.createElement("div", {
+    className: "sift-drawer",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("div", {
+    className: "sift-drawer-head"
+  }, React.createElement("div", null, React.createElement("div", {
+    className: "sift-drawer-kicker"
+  }, meta?.team?.name || "Person"), React.createElement("div", {
+    className: "sift-drawer-title"
+  }, person.isTBD ? "Open role" : person.name)), React.createElement("button", {
+    className: "sift-icon-btn",
+    onClick: onClose,
+    "aria-label": "Close"
+  }, React.createElement(X, {
+    size: 16
+  }))), React.createElement("div", {
+    className: "sift-drawer-body"
+  }, React.createElement("label", null, "Name", React.createElement("input", {
+    value: draft.name,
+    onChange: e => setDraft({
+      ...draft,
+      name: e.target.value
+    })
+  })), React.createElement("label", null, "Title", React.createElement("input", {
+    value: draft.title || "",
+    onChange: e => setDraft({
+      ...draft,
+      title: e.target.value
+    })
+  })), React.createElement("label", null, "Working hours", React.createElement("input", {
+    value: draft.workingHours || "",
+    onChange: e => setDraft({
+      ...draft,
+      workingHours: e.target.value || null
+    }),
+    placeholder: "Mon\u2013Fri 9am\u20135pm"
+  })), React.createElement("label", {
+    className: "sift-check"
+  }, React.createElement("input", {
+    type: "checkbox",
+    checked: !!draft.isTBD,
+    onChange: e => setDraft({
+      ...draft,
+      isTBD: e.target.checked
+    })
+  }), " Open / TBD role"), React.createElement("div", {
+    className: `sift-photo-drop ${draft.photoUrl ? "has-photo" : ""}`,
+    onDragOver: e => e.preventDefault(),
+    onDrop: e => {
+      e.preventDefault();
+      const f = e.dataTransfer.files?.[0];
+      if (f?.type.startsWith("image/")) {
+        const r = new FileReader();
+        r.onload = ev => setDraft(d => ({
+          ...d,
+          photoUrl: ev.target.result
+        }));
+        r.readAsDataURL(f);
+      }
+    },
+    onClick: () => {
+      const i = document.createElement("input");
+      i.type = "file";
+      i.accept = "image/*";
+      i.onchange = e => {
+        const f = e.target.files?.[0];
+        if (f) {
           const r = new FileReader();
           r.onload = ev => setDraft(d => ({
             ...d,
@@ -1916,320 +1411,219 @@ function PersonCard({
           }));
           r.readAsDataURL(f);
         }
-      },
-      onClick: () => {
-        const i = document.createElement("input");
-        i.type = "file";
-        i.accept = "image/*";
-        i.onchange = e => {
-          const f = e.target.files?.[0];
-          if (f) {
-            const r = new FileReader();
-            r.onload = ev => setDraft(d => ({
-              ...d,
-              photoUrl: ev.target.result
-            }));
-            r.readAsDataURL(f);
-          }
-        };
-        i.click();
+      };
+      i.click();
+    }
+  }, draft.photoUrl ? React.createElement(React.Fragment, null, React.createElement("img", {
+    src: draft.photoUrl,
+    alt: ""
+  }), React.createElement("span", null, "Photo added"), React.createElement("button", {
+    onClick: e => {
+      e.stopPropagation();
+      setDraft(d => ({
+        ...d,
+        photoUrl: null
+      }));
+    }
+  }, "Remove")) : React.createElement("span", null, "Drop a photo or click to browse")), React.createElement("label", null, "Move to team", React.createElement("select", {
+    defaultValue: meta?.team?.id || "",
+    onChange: e => {
+      if (e.target.value) onMove(person.id, e.target.value);
+    }
+  }, teamOptions.map(t => React.createElement("option", {
+    key: t.id,
+    value: t.id
+  }, t.name)))), React.createElement("div", {
+    className: "sift-drawer-actions"
+  }, React.createElement("button", {
+    className: "sift-btn",
+    onClick: save
+  }, "Save"), !meta?.isHead && meta?.team && React.createElement("button", {
+    className: "sift-btn ghost",
+    onClick: () => {
+      onMakeHead(person.id, meta.team.id);
+      onClose();
+    }
+  }, "Make team lead"), meta?.team && React.createElement("button", {
+    className: "sift-btn ghost",
+    onClick: () => onAddPerson(meta.team.id)
+  }, "Add person"), meta?.team && React.createElement("button", {
+    className: "sift-btn ghost",
+    onClick: () => onAddSubteam(meta.team.id)
+  }, "Add team"), React.createElement("button", {
+    className: "sift-btn danger",
+    onClick: () => {
+      if (confirm("Delete " + person.name + "?")) {
+        onDelete();
+        onClose();
       }
-    }, draft.photoUrl ? React.createElement("div", {
-      className: "flex items-center justify-center gap-2"
-    }, React.createElement("img", {
-      src: draft.photoUrl,
-      className: "w-10 h-10 rounded-full object-cover",
-      alt: ""
-    }), React.createElement("span", {
-      className: "text-green-700"
-    }, "Photo added"), React.createElement("button", {
-      onClick: e => {
-        e.stopPropagation();
-        setDraft(d => ({
-          ...d,
-          photoUrl: null
-        }));
-      },
-      className: "p-0.5 rounded hover:bg-red-100"
-    }, React.createElement(X, {
-      size: 12,
-      className: "text-red-400"
-    }))) : React.createElement("span", {
-      className: "text-gray-400"
-    }, "Drop photo or click to browse")), React.createElement("input", {
-      className: "w-full border rounded px-2 py-1 text-sm",
-      placeholder: "Working hours (e.g. Mon\u2013Fri 9am\u20135pm)",
-      value: draft.workingHours || "",
-      onChange: e => setDraft({
-        ...draft,
-        workingHours: e.target.value || null
-      })
-    }), React.createElement("div", {
-      className: "flex gap-2 justify-end"
-    }, React.createElement("button", {
-      onClick: cancel,
-      className: "p-1 rounded hover:bg-gray-100"
-    }, React.createElement(X, {
-      size: 16
-    })), React.createElement("button", {
-      onClick: save,
-      className: "p-1 rounded bg-blue-600 text-white hover:bg-blue-700"
-    }, React.createElement(Check, {
-      size: 16
-    }))));
-  }
+    }
+  }, "Delete"))));
+}
+function SiftPersonCard({
+  node,
+  selected,
+  focused,
+  collapsed,
+  draggingId,
+  dropTargetId,
+  onSelect,
+  onToggle,
+  onExpandAll,
+  onFocusHere,
+  onDragStart,
+  onDropPerson,
+  onDropHead
+}) {
+  const person = node.person;
+  const title = person.title || person.role || "";
+  const hex = colorHex(node.color);
+  const reports = (node.children || []).length;
+  const isCollapsed = collapsed.has(node.id);
   return React.createElement("div", {
+    className: `sift-card ${person.isTBD ? "is-open" : ""} ${selected ? "is-selected" : ""} ${focused ? "is-focused" : ""} ${dropTargetId === node.id ? "is-drop" : ""}`,
+    style: {
+      width: CARD_W,
+      height: CARD_H,
+      borderColor: hex
+    },
+    "data-node-id": node.id,
     draggable: true,
     onDragStart: e => {
       e.dataTransfer.setData("personId", person.id);
       e.dataTransfer.effectAllowed = "move";
+      onDragStart(person.id);
     },
-    className: `group relative bg-white rounded-lg shadow-sm border ${isTBD ? "border-dashed border-gray-400 opacity-75" : accent.border} p-3 w-64 cursor-grab active:cursor-grabbing transition-all hover:shadow-md ${isSearchMatch ? "ring-2 ring-yellow-400" : ""}`,
-    onClick: () => setEditing(true)
-  }, isTBD && React.createElement("div", {
-    className: "absolute top-1 right-1"
-  }, React.createElement(AlertCircle, {
-    size: 14,
-    className: "text-gray-400"
-  })), React.createElement("div", {
-    className: "flex items-start gap-2.5"
+    onDragOver: e => {
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    onDrop: e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pid = e.dataTransfer.getData("personId");
+      if (!pid || pid === person.id) return;
+      if (e.shiftKey && node.isHead) onDropHead(pid, node.teamId);else onDropPerson(pid, node.teamId);
+    },
+    onClick: e => {
+      e.stopPropagation();
+      onSelect(person.id);
+    }
   }, React.createElement("div", {
-    className: "shrink-0 mt-0.5"
-  }, React.createElement(Avatar, {
+    className: "sift-card-accent",
+    style: {
+      background: hex
+    }
+  }), React.createElement(SiftAvatar, {
     person: person,
-    size: 34,
-    accent: accent
-  })), React.createElement("div", {
-    className: "flex-1 min-w-0"
-  }, React.createElement("p", {
-    className: `font-semibold text-sm truncate ${isTBD ? "text-gray-400 italic" : "text-gray-800"}`
-  }, person.name), title && React.createElement("p", {
-    className: `text-xs truncate ${isTBD ? "text-gray-400" : "text-gray-500"}`
-  }, title), person.workingHours && React.createElement("p", {
-    className: "text-xs text-gray-400 truncate flex items-center gap-1 mt-0.5"
+    color: hex
+  }), React.createElement("div", {
+    className: "sift-card-dept",
+    style: {
+      color: hex
+    }
+  }, node.teamName), React.createElement("div", {
+    className: `sift-card-name ${person.isTBD ? "is-open" : ""}`
+  }, person.isTBD ? person.name === "TBD" || person.name === "Open" ? "Open role" : person.name : person.name), React.createElement("div", {
+    className: "sift-card-title"
+  }, person.isTBD ? title || "Open role" : title || "Team member"), person.workingHours && React.createElement("div", {
+    className: "sift-card-hours"
   }, React.createElement(Clock, {
-    size: 10,
-    className: "shrink-0"
-  }), person.workingHours)), React.createElement("div", {
-    className: "flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0"
-  }, React.createElement("button", {
+    size: 11
+  }), person.workingHours), React.createElement("div", {
+    className: "sift-card-foot"
+  }, reports > 0 ? React.createElement("button", {
+    className: "sift-reports",
     onClick: e => {
       e.stopPropagation();
-      setEditing(true);
-    },
-    className: "p-0.5 rounded hover:bg-gray-100"
-  }, React.createElement(Edit3, {
-    size: 12,
-    className: "text-gray-400"
-  })), React.createElement("button", {
-    onClick: e => {
-      e.stopPropagation();
-      if (confirm("Delete " + person.name + "?")) onDelete(person.id);
-    },
-    className: "p-0.5 rounded hover:bg-red-50"
-  }, React.createElement(Trash2, {
-    size: 12,
-    className: "text-red-400"
-  })), React.createElement(GripVertical, {
-    size: 12,
-    className: "text-gray-300"
-  }))));
-}
-function TeamNode({
-  team,
-  accent: parentAccent,
-  depth,
-  searchIds,
-  showOpenRoles,
-  onUpdateTeam,
-  onDeleteTeam,
-  onAddPerson,
-  onAddSubteam,
-  onUpdatePerson,
-  onDeletePerson,
-  onMovePerson,
-  onMakeHead,
-  onToggleCollapse
-}) {
-  const accent = team.color && TEAM_COLORS[team.color] ? TEAM_COLORS[team.color] : parentAccent;
-  const headCount = countPeople(team, showOpenRoles);
-  const [editingName, setEditingName] = useState(false);
-  const [draftName, setDraftName] = useState(team.name);
-  const [dragOverBody, setDragOverBody] = useState(false);
-  const [dragOverHead, setDragOverHead] = useState(false);
-  const visiblePeople = useMemo(() => showOpenRoles ? team.people || [] : (team.people || []).filter(p => !p.isTBD), [team.people, showOpenRoles]);
-  const handleBodyDrop = e => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragOverBody(false);
-    const pid = e.dataTransfer.getData("personId");
-    if (pid) onMovePerson(pid, team.id);
-  };
-  const handleHeadDrop = e => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragOverHead(false);
-    const pid = e.dataTransfer.getData("personId");
-    if (pid) onMakeHead(pid, team.id);
-  };
-  return React.createElement("div", {
-    className: "flex flex-col items-center w-full"
-  }, React.createElement("div", {
-    className: `rounded-xl shadow-md overflow-hidden w-full max-w-xs mb-2 transition-all ${dragOverBody ? "ring-2 ring-blue-400 scale-[1.01]" : ""}`,
-    onDragOver: e => {
-      e.preventDefault();
-      setDragOverBody(true);
-    },
-    onDragLeave: e => {
-      if (!e.currentTarget.contains(e.relatedTarget)) setDragOverBody(false);
-    },
-    onDrop: handleBodyDrop
-  }, React.createElement("div", {
-    className: `${accent.bg} text-white px-4 py-2 flex items-center justify-between cursor-pointer select-none`,
-    onClick: () => onToggleCollapse(team.id)
-  }, React.createElement("div", {
-    className: "flex items-center gap-2 min-w-0 flex-1"
-  }, team.logo === "crombie" && React.createElement(CrombieLogo, {
-    size: 22
-  }), team.collapsed ? React.createElement(ChevronRight, {
-    size: 16
-  }) : React.createElement(ChevronDown, {
-    size: 16
-  }), editingName ? React.createElement("input", {
-    className: "bg-white/20 rounded px-1 text-sm text-white w-full",
-    value: draftName,
-    onChange: e => setDraftName(e.target.value),
-    onBlur: () => {
-      onUpdateTeam(team.id, {
-        name: draftName
-      });
-      setEditingName(false);
-    },
-    onKeyDown: e => {
-      if (e.key === "Enter") {
-        onUpdateTeam(team.id, {
-          name: draftName
-        });
-        setEditingName(false);
-      }
-    },
-    onClick: e => e.stopPropagation(),
-    autoFocus: true
-  }) : React.createElement("span", {
-    className: "font-semibold text-sm truncate",
-    onDoubleClick: e => {
-      e.stopPropagation();
-      setEditingName(true);
+      onToggle(node.id);
     }
-  }, team.name)), React.createElement("span", {
-    className: "bg-white/20 rounded-full px-2 py-0.5 text-xs font-medium flex items-center gap-1 ml-2 shrink-0"
   }, React.createElement(Users, {
-    size: 12
-  }), headCount)), !team.collapsed && React.createElement("div", {
-    className: `border-b ${accent.border} transition-all`,
+    size: 13
+  }), React.createElement("span", null, reports, " ", reports === 1 ? "report" : "reports"), isCollapsed ? React.createElement(ChevronRight, {
+    size: 13
+  }) : React.createElement(ChevronDown, {
+    size: 13
+  })) : React.createElement("span", {
+    className: "sift-reports muted"
+  }, "No reports"), React.createElement("button", {
+    className: "sift-icon-btn",
+    onClick: e => {
+      e.stopPropagation();
+      onSelect(person.id);
+    },
+    "aria-label": "Card actions"
+  }, React.createElement(MoreVertical, {
+    size: 14
+  }))), selected && React.createElement("div", {
+    className: "sift-card-menu",
+    onClick: e => e.stopPropagation()
+  }, reports > 0 && React.createElement("button", {
+    onClick: () => onExpandAll(node.id)
+  }, "Expand all reports"), React.createElement("button", {
+    onClick: () => onFocusHere(node.id)
+  }, "Start from here")));
+}
+function SiftOrgCard({
+  node,
+  selected,
+  collapsed,
+  dropTargetId,
+  onSelectTeam,
+  onToggle,
+  onDropPerson
+}) {
+  const hex = colorHex(node.color);
+  const reports = (node.children || []).length;
+  const isCollapsed = collapsed.has(node.id);
+  return React.createElement("div", {
+    className: `sift-org-card ${selected ? "is-selected" : ""} ${dropTargetId === node.id ? "is-drop" : ""}`,
+    style: {
+      width: CARD_W,
+      height: ORG_H,
+      borderColor: hex
+    },
+    "data-node-id": node.id,
     onDragOver: e => {
       e.preventDefault();
       e.stopPropagation();
-      setDragOverHead(true);
-      setDragOverBody(false);
     },
-    onDragLeave: e => {
-      if (!e.currentTarget.contains(e.relatedTarget)) setDragOverHead(false);
+    onDrop: e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pid = e.dataTransfer.getData("personId");
+      if (pid) onDropPerson(pid, node.teamId);
     },
-    onDrop: handleHeadDrop
-  }, team.head ? React.createElement("div", {
-    className: `${accent.light} px-3 py-2`
-  }, React.createElement("div", {
-    className: "flex items-center gap-1 mb-1"
-  }, React.createElement(Crown, {
-    size: 11,
-    className: accent.text
-  })), React.createElement(PersonCard, {
-    person: team.head,
-    accent: accent,
-    onUpdate: p => onUpdateTeam(team.id, {
-      head: p
-    }),
-    onDelete: () => onUpdateTeam(team.id, {
-      head: null
-    }),
-    isSearchMatch: searchIds.has(team.head.id)
-  })) : React.createElement("div", {
-    className: `px-3 py-2 transition-all ${dragOverHead ? `${accent.light} ring-2 ring-inset ${accent.border}` : "bg-white/60"}`
-  }, React.createElement("div", {
-    className: `border-2 border-dashed rounded-lg p-3 flex items-center justify-center gap-2 text-xs transition-all ${dragOverHead ? `${accent.border} ${accent.text} bg-white` : "border-gray-200 text-gray-400"}`
-  }, React.createElement(Crown, {
-    size: 13,
-    className: dragOverHead ? accent.text : "text-gray-300"
-  }), React.createElement("span", null, dragOverHead ? "Drop to set as department head" : "Drag a card here to set department head")))), !team.collapsed && React.createElement("div", {
-    className: "bg-gray-50 px-3 py-1.5 flex gap-1 justify-end border-t border-gray-100"
-  }, React.createElement("button", {
-    onClick: () => onAddPerson(team.id),
-    className: "text-xs flex items-center gap-1 text-gray-500 hover:text-blue-600 px-2 py-0.5 rounded hover:bg-blue-50"
-  }, React.createElement(Plus, {
-    size: 12
-  }), "Person"), React.createElement("button", {
-    onClick: () => onAddSubteam(team.id),
-    className: "text-xs flex items-center gap-1 text-gray-500 hover:text-emerald-600 px-2 py-0.5 rounded hover:bg-emerald-50"
-  }, React.createElement(Plus, {
-    size: 12
-  }), "Team"), React.createElement("button", {
-    onClick: () => {
-      if (confirm("Delete team '" + team.name + "' and all contents?")) onDeleteTeam(team.id);
-    },
-    className: "text-xs flex items-center gap-1 text-gray-500 hover:text-red-600 px-2 py-0.5 rounded hover:bg-red-50"
-  }, React.createElement(Trash2, {
-    size: 12
-  })))), !team.collapsed && React.createElement("div", {
-    className: "flex flex-col items-center w-full"
-  }, visiblePeople.length > 0 && React.createElement("div", {
-    className: "flex flex-wrap gap-3 justify-center mt-2 w-full px-2"
-  }, visiblePeople.map(p => React.createElement(PersonCard, {
-    key: p.id,
-    person: p,
-    accent: accent,
-    onUpdate: up => onUpdatePerson(team.id, up),
-    onDelete: id => onDeletePerson(team.id, id),
-    isSearchMatch: searchIds.has(p.id)
-  }))), team.subteams?.length > 0 && React.createElement("div", {
-    className: "mt-4 w-full"
-  }, React.createElement("div", {
-    className: "flex justify-center"
-  }, React.createElement("div", {
-    className: "w-px h-6 bg-gray-300"
-  })), team.subteams.length > 1 && React.createElement("div", {
-    className: "flex justify-center"
-  }, React.createElement("div", {
-    className: "h-px bg-gray-300",
-    style: {
-      width: `${Math.min(team.subteams.length * 300, 1200)}px`
-    }
-  })), React.createElement("div", {
-    className: "flex flex-wrap gap-8 justify-center w-full"
-  }, team.subteams.map(st => React.createElement("div", {
-    key: st.id,
-    className: "flex flex-col items-center",
-    style: {
-      minWidth: 288
+    onClick: e => {
+      e.stopPropagation();
+      onSelectTeam(node.teamId);
     }
   }, React.createElement("div", {
-    className: "w-px h-4 bg-gray-300"
-  }), React.createElement(TeamNode, {
-    team: st,
-    accent: accent,
-    depth: depth + 1,
-    searchIds: searchIds,
-    showOpenRoles: showOpenRoles,
-    onUpdateTeam: onUpdateTeam,
-    onDeleteTeam: onDeleteTeam,
-    onAddPerson: onAddPerson,
-    onAddSubteam: onAddSubteam,
-    onUpdatePerson: onUpdatePerson,
-    onDeletePerson: onDeletePerson,
-    onMovePerson: onMovePerson,
-    onMakeHead: onMakeHead,
-    onToggleCollapse: onToggleCollapse
-  })))))));
+    className: "sift-card-accent",
+    style: {
+      background: hex
+    }
+  }), React.createElement("div", {
+    className: "sift-org-kicker"
+  }, "Team"), React.createElement("div", {
+    className: "sift-org-name"
+  }, node.teamName), React.createElement("div", {
+    className: "sift-card-foot"
+  }, reports > 0 ? React.createElement("button", {
+    className: "sift-reports",
+    onClick: e => {
+      e.stopPropagation();
+      onToggle(node.id);
+    }
+  }, React.createElement(Users, {
+    size: 13
+  }), React.createElement("span", null, reports, " ", reports === 1 ? "person" : "people"), isCollapsed ? React.createElement(ChevronRight, {
+    size: 13
+  }) : React.createElement(ChevronDown, {
+    size: 13
+  })) : React.createElement("span", {
+    className: "sift-reports muted"
+  }, "Empty team")));
 }
 function buildPrintRows(teams, dept = "", reportsTo = "", rows = []) {
   teams.forEach(t => {
@@ -2457,11 +1851,48 @@ function PasswordGate({
 function NFTYOrgChart() {
   const [teams, setTeams] = useState(loadSavedData);
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [exportMsg, setExportMsg] = useState("");
   const [showOpenRoles, setShowOpenRoles] = useState(true);
   const [saveStatus, setSaveStatus] = useState("saved");
   const [cloudState, setCloudState] = useState("loading");
+  const [collapsed, setCollapsed] = useState(null);
+  const [collapseReady, setCollapseReady] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [selectedTeamId, setSelectedTeamId] = useState(null);
+  const [focusId, setFocusId] = useState(null);
+  const [rootFocusId, setRootFocusId] = useState(null);
+  const [draggingId, setDraggingId] = useState(null);
+  const [dropTargetId, setDropTargetId] = useState(null);
+  const [zoomLabel, setZoomLabel] = useState(100);
+  const [unallocatedOpen, setUnallocatedOpen] = useState(false);
   const saveTimer = useRef(null);
+  const teamsRef = useRef(teams);
+  teamsRef.current = teams;
+  const viewportRef = useRef(null);
+  const canvasRef = useRef(null);
+  const viewRef = useRef({
+    x: 40,
+    y: 20,
+    scale: 0.9
+  });
+  const panRef = useRef(null);
+  const layoutRef = useRef({
+    positions: [],
+    width: 800,
+    height: 600
+  });
+  const applyView = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const {
+      x,
+      y,
+      scale
+    } = viewRef.current;
+    canvas.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    setZoomLabel(Math.round(scale * 100));
+  };
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -2474,8 +1905,8 @@ function NFTYOrgChart() {
           return;
         }
         if (res.status === 404) {
-          const local = loadSavedData();
-          setTeams(local);
+          const local = teamsRef.current || loadSavedData();
+          setTeams(prev => prev || local);
           const up = await saveCloudState(local);
           if (cancelled) return;
           setCloudState(up.ok ? "ready" : "error");
@@ -2488,16 +1919,15 @@ function NFTYOrgChart() {
         }
         const data = await res.json();
         if (data && data.payload != null) {
-          const merged = ensureUnallocatedFromSlack(normalizeTeams(data.payload));
-          setTeams(merged);
+          setTeams(normalizeTeams(data.payload));
           try {
-            if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify(data.payload));
           } catch {}
           setCloudState("ready");
           return;
         }
-        const local = loadSavedData();
-        setTeams(local);
+        const local = teamsRef.current || loadSavedData();
+        setTeams(prev => prev || local);
         const up = await saveCloudState(local);
         if (cancelled) return;
         setCloudState(up.ok ? "ready" : "error");
@@ -2535,6 +1965,8 @@ function NFTYOrgChart() {
   const set = fn => setTeams(prev => fn(prev));
   const handleMovePerson = (personId, targetTeamId) => {
     setTeams(prev => {
+      const meta = findPersonMeta(prev, personId);
+      if (meta?.team?.id === targetTeamId && !meta.isHead) return prev;
       const [stripped, person] = excisePerson(prev, personId);
       if (!person) return prev;
       return injectPersonPeople(stripped, targetTeamId, person);
@@ -2563,13 +1995,30 @@ function NFTYOrgChart() {
       return injectPersonHead(next, targetTeamId, person);
     });
   };
-  const searchIds = useMemo(() => {
-    if (!teams || !search.trim()) return new Set();
+  const forest = useMemo(() => teams ? buildChartForest(teams, showOpenRoles) : [], [teams, showOpenRoles]);
+  const collapsedSet = collapsed || collectDefaultCollapsed(forest);
+  useEffect(() => {
+    if (!forest.length) return;
+    setCollapsed(prev => {
+      if (prev && [...prev].some(id => findChartNode(forest, id))) return prev;
+      return collectDefaultCollapsed(forest);
+    });
+    setCollapseReady(true);
+  }, [forest]);
+  const visibleForest = useMemo(() => {
+    if (!rootFocusId) return forest;
+    const node = findChartNode(forest, rootFocusId);
+    return node ? [node] : forest;
+  }, [forest, rootFocusId]);
+  const layout = useMemo(() => layoutForest(visibleForest, collapsedSet), [visibleForest, collapsedSet]);
+  layoutRef.current = layout;
+  const searchMatches = useMemo(() => {
+    if (!teams || !search.trim()) return [];
     const q = search.toLowerCase();
-    return new Set(flattenPeople(teams).filter(p => {
+    return flattenPeople(teams).filter(p => {
       const title = p.title || p.role || "";
       return p.name.toLowerCase().includes(q) || title.toLowerCase().includes(q) || (p.workingHours || "").toLowerCase().includes(q);
-    }).map(p => p.id));
+    }).slice(0, 12);
   }, [search, teams]);
   const openRoles = useMemo(() => teams ? collectOpenRoles(teams) : [], [teams]);
   const totalPeople = useMemo(() => {
@@ -2583,6 +2032,146 @@ function NFTYOrgChart() {
     walk(teams);
     return c;
   }, [teams, showOpenRoles]);
+  const unallocatedTeam = teams?.find(t => t.name === "Unallocated");
+  const selectedMeta = selectedId && teams ? findPersonMeta(teams, selectedId) : null;
+  const selectedTeam = selectedTeamId && teams ? findTeamById(teams, selectedTeamId) : null;
+  const fitView = () => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const {
+      width,
+      height
+    } = layoutRef.current;
+    const pad = 48;
+    const fitted = Math.min(1.05, Math.max(0.1, Math.min((vp.clientWidth - pad) / Math.max(width, 1), (vp.clientHeight - pad) / Math.max(height, 1))));
+    const narrow = vp.clientWidth < 720;
+    const scale = narrow ? Math.max(fitted, 0.82) : fitted;
+    const root = layoutRef.current.positions[0];
+    if (narrow && root && scale > fitted + 0.01) {
+      viewRef.current = {
+        scale,
+        x: vp.clientWidth / 2 - (root.x + root.w / 2) * scale,
+        y: 28
+      };
+    } else {
+      viewRef.current = {
+        scale,
+        x: (vp.clientWidth - width * scale) / 2,
+        y: 24
+      };
+    }
+    applyView();
+  };
+  const focusNode = id => {
+    const pos = layoutRef.current.positions.find(p => p.node.id === id);
+    const vp = viewportRef.current;
+    if (!pos || !vp) return;
+    const scale = Math.max(viewRef.current.scale, 0.85);
+    viewRef.current = {
+      scale,
+      x: vp.clientWidth / 2 - (pos.x + pos.w / 2) * scale,
+      y: vp.clientHeight / 2 - (pos.y + pos.h / 2) * scale
+    };
+    applyView();
+    setFocusId(id);
+  };
+  const revealPerson = personId => {
+    const ancestors = ancestorIdsFor(forest, personId) || [];
+    setRootFocusId(null);
+    setCollapsed(prev => {
+      const next = new Set(prev || collectDefaultCollapsed(forest));
+      ancestors.forEach(id => next.delete(id));
+      return next;
+    });
+    setSelectedId(null);
+    setSearchOpen(false);
+    setTimeout(() => focusNode(personId), 40);
+  };
+  useEffect(() => {
+    if (!collapseReady) return;
+    const t = setTimeout(fitView, 30);
+    const onResize = () => fitView();
+    window.addEventListener("resize", onResize);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [collapseReady, rootFocusId]);
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const onWheel = e => {
+      e.preventDefault();
+      const rect = vp.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const old = viewRef.current.scale;
+      const next = Math.min(1.8, Math.max(0.1, old * (e.deltaY > 0 ? 0.92 : 1.08)));
+      viewRef.current = {
+        scale: next,
+        x: mx - (mx - viewRef.current.x) * (next / old),
+        y: my - (my - viewRef.current.y) * (next / old)
+      };
+      applyView();
+    };
+    vp.addEventListener("wheel", onWheel, {
+      passive: false
+    });
+    return () => vp.removeEventListener("wheel", onWheel);
+  }, [collapseReady]);
+  const zoomBy = factor => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const old = viewRef.current.scale;
+    const next = Math.min(1.8, Math.max(0.1, old * factor));
+    const mx = vp.clientWidth / 2;
+    const my = vp.clientHeight / 2;
+    viewRef.current = {
+      scale: next,
+      x: mx - (mx - viewRef.current.x) * (next / old),
+      y: my - (my - viewRef.current.y) * (next / old)
+    };
+    applyView();
+  };
+  const onPointerDown = e => {
+    if (e.button !== 0) return;
+    if (e.target.closest(".sift-card, .sift-org-card, .sift-drawer, .sift-zoom, .sift-minimap, button, input, select, a")) return;
+    panRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      vx: viewRef.current.x,
+      vy: viewRef.current.y
+    };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = e => {
+    if (!panRef.current) return;
+    viewRef.current = {
+      ...viewRef.current,
+      x: panRef.current.vx + (e.clientX - panRef.current.x),
+      y: panRef.current.vy + (e.clientY - panRef.current.y)
+    };
+    applyView();
+  };
+  const onPointerUp = () => {
+    panRef.current = null;
+  };
+  const toggleNode = id => {
+    setCollapsed(prev => {
+      const next = new Set(prev || collectDefaultCollapsed(forest));
+      if (next.has(id)) next.delete(id);else next.add(id);
+      return next;
+    });
+  };
+  const expandAllUnder = id => {
+    const node = findChartNode(forest, id);
+    if (!node) return;
+    setCollapsed(prev => {
+      const next = new Set(prev || collectDefaultCollapsed(forest));
+      walkChart([node], n => next.delete(n.id));
+      return next;
+    });
+  };
   const handleExport = () => {
     navigator.clipboard.writeText(JSON.stringify(teams, null, 2)).then(() => {
       setExportMsg("Copied!");
@@ -2616,6 +2205,7 @@ function NFTYOrgChart() {
     if (!json) return;
     try {
       setTeams(JSON.parse(json));
+      setCollapseReady(false);
     } catch {
       alert("Invalid JSON");
     }
@@ -2633,24 +2223,21 @@ function NFTYOrgChart() {
       return ex;
     });
   };
-  const sharedNodeProps = {
-    searchIds,
-    showOpenRoles,
-    onUpdateTeam: (id, upd) => set(ts => updateTeamR(ts, id, upd)),
-    onDeleteTeam: id => set(ts => deleteTeamR(ts, id)),
-    onAddPerson: id => set(ts => addPersonR(ts, id)),
-    onAddSubteam: id => set(ts => addSubteamR(ts, id)),
-    onUpdatePerson: (tid, p) => set(ts => updatePersonR(ts, tid, p)),
-    onDeletePerson: (tid, pid) => set(ts => deletePersonR(ts, tid, pid)),
-    onMovePerson: handleMovePerson,
-    onMakeHead: handleMakeHead,
-    onToggleCollapse: id => set(ts => toggleCollapseR(ts, id))
+  const savePerson = person => {
+    if (!selectedMeta) return;
+    if (selectedMeta.isHead) set(ts => updateTeamR(ts, selectedMeta.team.id, {
+      head: person
+    }));else set(ts => updatePersonR(ts, selectedMeta.team.id, person));
   };
-  const managementRoot = teams?.find(t => t.name === "NFTY") || teams?.[0];
-  const unallocatedTeam = teams?.find(t => t.name === "Unallocated");
-  const mgmtBranches = managementRoot?.subteams || [];
+  const deleteSelected = () => {
+    if (!selectedMeta) return;
+    if (selectedMeta.isHead) set(ts => updateTeamR(ts, selectedMeta.team.id, {
+      head: null
+    }));else set(ts => deletePersonR(ts, selectedMeta.team.id, selectedMeta.person.id));
+    setSelectedId(null);
+  };
   return React.createElement("div", {
-    className: "min-h-screen w-full bg-gradient-to-br from-gray-50 to-gray-100"
+    className: "sift-app"
   }, React.createElement("style", null, `
             @media print {
               body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
@@ -2659,179 +2246,350 @@ function NFTYOrgChart() {
               @page{size:landscape;margin:0.5in}
             }
             .print-only{display:none}
+            .sift-app{height:100vh;display:flex;flex-direction:column;background:#eef1f5;color:#1f2937;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+            .sift-top{background:#fff;border-bottom:1px solid #e5e7eb;z-index:40}
+            .sift-top-row{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+            .sift-brand{display:flex;align-items:center;gap:10px;min-width:180px}
+            .sift-brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-0.02em}
+            .sift-brand p{margin:0;font-size:11px;color:#6b7280}
+            .sift-search{position:relative;flex:1;min-width:220px;max-width:420px}
+            .sift-search input{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:8px 12px 8px 34px;font-size:13px;background:#f9fafb}
+            .sift-search input:focus{outline:2px solid #93c5fd;background:#fff}
+            .sift-search .sift-search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9ca3af}
+            .sift-search-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.12);max-height:320px;overflow:auto;z-index:50}
+            .sift-search-menu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:8px 12px;border:0;background:transparent;text-align:left;cursor:pointer}
+            .sift-search-menu button:hover{background:#eff6ff}
+            .sift-search-menu strong{font-size:13px}
+            .sift-search-menu span{font-size:11px;color:#6b7280}
+            .sift-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+            .sift-pill{font-size:11px;padding:4px 8px;border-radius:999px;font-weight:600}
+            .sift-btn,.sift-tool{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#374151}
+            .sift-btn:hover,.sift-tool:hover{background:#f3f4f6}
+            .sift-btn.primary,.sift-tool.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+            .sift-btn.ghost{background:#f8fafc}
+            .sift-btn.danger{color:#b91c1c;border-color:#fecaca}
+            .sift-hint{padding:6px 16px;background:#f8fafc;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b}
+            .sift-stage{flex:1;position:relative;overflow:hidden;background-color:#f4f6f8;background-image:radial-gradient(#d7dee7 1px, transparent 1px);background-size:18px 18px;cursor:grab}
+            .sift-stage:active{cursor:grabbing}
+            .sift-canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+            .sift-lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+            .sift-card,.sift-org-card{position:relative;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.06);padding:18px 12px 10px;cursor:pointer;user-select:none}
+            .sift-card:hover,.sift-org-card:hover{box-shadow:0 8px 20px rgba(15,23,42,.1)}
+            .sift-card.is-selected,.sift-org-card.is-selected,.sift-card.is-focused{box-shadow:0 0 0 3px rgba(37,99,235,.28),0 8px 20px rgba(15,23,42,.1)}
+            .sift-card.is-focused{animation:siftPulse 1.2s ease}
+            .sift-card.is-drop,.sift-org-card.is-drop{outline:2px dashed #2563eb;background:#eff6ff}
+            .sift-card.is-open{border-style:dashed;background:#fffbeb}
+            .sift-card-accent{position:absolute;left:0;right:0;top:0;height:4px;border-radius:12px 12px 0 0}
+            .sift-avatar{position:absolute;top:-18px;left:50%;transform:translateX(-50%);border-radius:999px;object-fit:cover;border:3px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.15);background:#fff}
+            .sift-avatar-fallback{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+            .sift-card-dept{margin-top:18px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .sift-card-name{font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .sift-card-name.is-open{color:#b45309}
+            .sift-card-title,.sift-card-hours{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+            .sift-card-hours{display:flex;align-items:center;gap:4px;margin-top:2px}
+            .sift-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+            .sift-reports{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:#2563eb;font-size:11px;font-weight:600;cursor:pointer;padding:0;min-width:0}
+            .sift-reports.muted,.sift-reports .muted{color:#94a3b8;font-weight:500}
+            .sift-icon-btn{border:0;background:transparent;color:#94a3b8;cursor:pointer;padding:2px;border-radius:6px}
+            .sift-icon-btn:hover{background:#f1f5f9;color:#334155}
+            .sift-org-kicker{margin-top:8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;font-weight:700}
+            .sift-org-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .sift-card-menu{position:absolute;right:8px;bottom:36px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 10px 24px rgba(15,23,42,.12);display:flex;flex-direction:column;min-width:150px;z-index:5}
+            .sift-card-menu button{border:0;background:transparent;text-align:left;padding:8px 10px;font-size:12px;cursor:pointer}
+            .sift-card-menu button:hover{background:#f8fafc}
+            .sift-zoom{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;z-index:20}
+            .sift-zoom button{width:36px;height:36px;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer;font-weight:700}
+            .sift-minimap{position:absolute;right:60px;bottom:16px;width:160px;height:100px;background:rgba(255,255,255,.92);border:1px solid #d1d5db;border-radius:8px;overflow:hidden;z-index:20}
+            .sift-minimap svg{width:100%;height:100%}
+            .sift-drawer{position:absolute;top:0;right:0;width:min(360px,100%);height:100%;background:#fff;border-left:1px solid #e5e7eb;box-shadow:-12px 0 30px rgba(15,23,42,.08);z-index:30;display:flex;flex-direction:column}
+            .sift-drawer-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px;border-bottom:1px solid #f1f5f9}
+            .sift-drawer-kicker{font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+            .sift-drawer-title{font-size:18px;font-weight:700}
+            .sift-drawer-body{padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+            .sift-drawer-body label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#475569}
+            .sift-drawer-body input,.sift-drawer-body select{border:1px solid #d1d5db;border-radius:8px;padding:8px;font-size:13px;font-weight:500;color:#111827}
+            .sift-check{flex-direction:row!important;align-items:center;gap:8px!important}
+            .sift-photo-drop{border:1.5px dashed #cbd5e1;border-radius:10px;padding:12px;text-align:center;font-size:12px;color:#64748b;cursor:pointer}
+            .sift-photo-drop.has-photo{display:flex;align-items:center;justify-content:center;gap:8px;border-color:#86efac;background:#f0fdf4;color:#166534}
+            .sift-photo-drop img{width:36px;height:36px;border-radius:999px;object-fit:cover}
+            .sift-drawer-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+            .sift-unalloc{position:absolute;left:16px;right:16px;bottom:16px;max-width:720px;background:#fff;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 10px 24px rgba(15,23,42,.08);z-index:18}
+            .sift-unalloc-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;cursor:pointer;font-size:12px;font-weight:700}
+            .sift-unalloc-body{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px;max-height:140px;overflow:auto}
+            .sift-chip{display:flex;align-items:center;gap:6px;border:1px solid #e5e7eb;border-radius:999px;padding:4px 8px;background:#f8fafc;font-size:12px;cursor:grab}
+            .sift-team-panel{position:absolute;top:12px;left:12px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;z-index:19;box-shadow:0 8px 20px rgba(15,23,42,.08);font-size:12px}
+            @keyframes siftPulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.45)}100%{box-shadow:0 0 0 12px rgba(37,99,235,0)}}
+            @media (max-width:720px){
+              .sift-minimap{display:none}
+              .sift-unalloc{left:8px;right:56px;bottom:8px}
+              .sift-zoom{right:8px;bottom:64px}
+              .sift-drawer{width:100%}
+              .sift-brand h1{font-size:14px}
+              .sift-hint{font-size:11px}
+            }
           `), React.createElement("div", {
-    className: "no-print sticky top-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-200 shadow-sm"
+    className: "no-print sift-top"
   }, React.createElement("div", {
-    className: "w-full px-4 py-3 flex flex-wrap items-center gap-4"
+    className: "sift-top-row"
   }, React.createElement("div", {
-    className: "flex items-center gap-3"
+    className: "sift-brand"
   }, React.createElement(NFTYDoorLogo, {
     size: 32
-  }), React.createElement("div", null, React.createElement("h1", {
-    className: "text-xl font-bold text-gray-800 tracking-tight"
-  }, "NFTY \u2014 Aug 26, 2026"), React.createElement("p", {
-    className: "text-xs text-gray-400 -mt-0.5"
-  }, "Organization Chart \xB7 ", totalPeople, " people"))), React.createElement("div", {
-    className: "flex-1 min-w-[200px] max-w-md relative"
+  }), React.createElement("div", null, React.createElement("h1", null, "NFTY Org Chart"), React.createElement("p", null, totalPeople, " people \xB7 ", openRoles.length, " open roles"))), React.createElement("div", {
+    className: "sift-search"
+  }, React.createElement("span", {
+    className: "sift-search-icon"
   }, React.createElement(Search, {
-    size: 16,
-    className: "absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-  }), React.createElement("input", {
-    className: "w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400",
-    placeholder: "Search by name, title, or hours\u2026",
+    size: 15
+  })), React.createElement("input", {
+    placeholder: "Search people, titles, or hours",
     value: search,
-    onChange: e => setSearch(e.target.value)
-  }), search && React.createElement("button", {
-    onClick: () => setSearch(""),
-    className: "absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-  }, React.createElement(X, {
-    size: 14
-  }))), search && searchIds.size > 0 && React.createElement("span", {
-    className: "text-xs text-blue-600 font-medium"
-  }, searchIds.size, " match", searchIds.size !== 1 ? "es" : ""), React.createElement("div", {
-    className: "flex items-center gap-2 ml-auto flex-wrap"
+    onChange: e => {
+      setSearch(e.target.value);
+      setSearchOpen(true);
+    },
+    onFocus: () => setSearchOpen(true),
+    onKeyDown: e => {
+      if (e.key === "Enter" && searchMatches[0]) revealPerson(searchMatches[0].id);
+      if (e.key === "Escape") {
+        setSearch("");
+        setSearchOpen(false);
+      }
+    }
+  }), searchOpen && search.trim() && React.createElement("div", {
+    className: "sift-search-menu"
+  }, searchMatches.length === 0 && React.createElement("button", {
+    type: "button"
+  }, "No matches"), searchMatches.map(p => React.createElement("button", {
+    type: "button",
+    key: p.id,
+    onClick: () => revealPerson(p.id)
+  }, React.createElement("strong", null, p.name), React.createElement("span", null, p.title || "Team member"))))), React.createElement("div", {
+    className: "sift-actions"
   }, cloudState === "loading" && React.createElement("span", {
-    className: "text-xs px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-600"
+    className: "sift-pill",
+    style: {
+      background: "#f1f5f9",
+      color: "#475569"
+    }
   }, "Cloud\u2026"), cloudState === "ready" && React.createElement("span", {
-    className: "text-xs px-2.5 py-1 rounded-full font-medium bg-indigo-100 text-indigo-700"
+    className: "sift-pill",
+    style: {
+      background: "#e0e7ff",
+      color: "#3730a3"
+    }
   }, "Shared"), cloudState === "off" && React.createElement("span", {
-    className: "text-xs px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-500"
+    className: "sift-pill",
+    style: {
+      background: "#f1f5f9",
+      color: "#64748b"
+    }
   }, "Local only"), cloudState === "error" && React.createElement("span", {
-    className: "text-xs px-2.5 py-1 rounded-full font-medium bg-red-100 text-red-700",
-    title: "Shared save is unavailable. Edits still save in this browser."
+    className: "sift-pill",
+    style: {
+      background: "#fee2e2",
+      color: "#b91c1c"
+    }
   }, "Cloud error"), React.createElement("span", {
-    className: `text-xs px-2.5 py-1 rounded-full font-medium ${saveStatus === "saved" ? "bg-green-100 text-green-700" : saveStatus === "saving" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600"}`
-  }, saveStatus === "saved" ? "✓ Saved" : saveStatus === "saving" ? "Saving…" : "⚠ Save failed"), React.createElement("button", {
-    onClick: () => setShowOpenRoles(v => !v),
-    className: `flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border transition ${showOpenRoles ? "bg-amber-50 border-amber-300 text-amber-700" : "bg-gray-100 border-gray-300 text-gray-500"}`
+    className: "sift-pill",
+    style: {
+      background: saveStatus === "saved" ? "#dcfce7" : saveStatus === "saving" ? "#fef3c7" : "#fee2e2",
+      color: saveStatus === "saved" ? "#166534" : saveStatus === "saving" ? "#92400e" : "#b91c1c"
+    }
+  }, saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : "Save failed"), React.createElement("button", {
+    className: "sift-tool",
+    onClick: () => setShowOpenRoles(v => !v)
   }, showOpenRoles ? React.createElement(Eye, {
     size: 14
   }) : React.createElement(EyeOff, {
     size: 14
-  }), openRoles.length, " Open"), React.createElement("button", {
-    onClick: () => set(ts => [...ts, makeTeam("New Division")]),
-    className: "flex items-center gap-1 text-sm bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition"
+  }), openRoles.length, " Open"), rootFocusId && React.createElement("button", {
+    className: "sift-tool",
+    onClick: () => setRootFocusId(null)
+  }, "Show full org"), React.createElement("button", {
+    className: "sift-tool",
+    onClick: () => set(ts => [...ts, makeTeam("New Division")])
   }, React.createElement(Plus, {
     size: 14
   }), "Division"), React.createElement("button", {
-    onClick: handlePrint,
-    className: "flex items-center gap-1 text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition"
+    className: "sift-tool primary",
+    onClick: handlePrint
   }, React.createElement(Printer, {
     size: 14
   }), "Print"), React.createElement("button", {
-    onClick: handleExportCSV,
-    className: "flex items-center gap-1 text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition"
+    className: "sift-tool",
+    onClick: handleExportCSV
   }, React.createElement(Download, {
     size: 14
   }), "Excel"), React.createElement("button", {
-    onClick: handleExport,
-    className: "flex items-center gap-1 text-sm bg-gray-700 text-white px-3 py-1.5 rounded-lg hover:bg-gray-800 transition"
+    className: "sift-tool",
+    onClick: handleExport
   }, React.createElement(Copy, {
     size: 14
   }), exportMsg || "JSON"), React.createElement("button", {
-    onClick: handleImport,
-    className: "flex items-center gap-1 text-sm border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition"
-  }, React.createElement(Download, {
+    className: "sift-tool",
+    onClick: handleImport
+  }, "Import"))), React.createElement("div", {
+    className: "sift-hint"
+  }, "Drag the canvas to pan \xB7 scroll to zoom \xB7 search jumps to a person \xB7 drop a card on a manager to reassign \xB7 Shift-drop on a lead to make them the team lead")), React.createElement("div", {
+    className: "no-print sift-stage",
+    ref: viewportRef,
+    onPointerDown: onPointerDown,
+    onPointerMove: onPointerMove,
+    onPointerUp: onPointerUp,
+    onPointerLeave: onPointerUp,
+    onClick: () => {
+      setSelectedId(null);
+      setSelectedTeamId(null);
+      setSearchOpen(false);
+    },
+    onDragOver: e => e.preventDefault()
+  }, React.createElement("div", {
+    className: "sift-canvas",
+    ref: canvasRef,
+    style: {
+      width: layout.width,
+      height: layout.height
+    }
+  }, React.createElement("svg", {
+    className: "sift-lines",
+    width: layout.width,
+    height: layout.height
+  }, layout.links.map((link, i) => {
+    const midY = link.fromY + V_GAP / 2;
+    const xs = link.children.map(c => c.x);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    return React.createElement("g", {
+      key: i,
+      stroke: "#94a3b8",
+      strokeWidth: "1.6",
+      fill: "none"
+    }, React.createElement("path", {
+      d: `M ${link.fromX} ${link.fromY} V ${midY}`
+    }), link.children.length > 1 && React.createElement("path", {
+      d: `M ${minX} ${midY} H ${maxX}`
+    }), link.children.map((c, ci) => React.createElement("path", {
+      key: ci,
+      d: `M ${c.x} ${midY} V ${c.y}`
+    })));
+  })), layout.positions.map(pos => pos.node.kind === "person" ? React.createElement("div", {
+    key: pos.node.id,
+    style: {
+      position: "absolute",
+      left: pos.x,
+      top: pos.y
+    }
+  }, React.createElement(SiftPersonCard, {
+    node: pos.node,
+    selected: selectedId === pos.node.id,
+    focused: focusId === pos.node.id,
+    collapsed: collapsedSet,
+    draggingId: draggingId,
+    dropTargetId: dropTargetId,
+    onSelect: id => {
+      setSelectedId(id);
+      setSelectedTeamId(null);
+    },
+    onToggle: toggleNode,
+    onExpandAll: expandAllUnder,
+    onFocusHere: id => {
+      setRootFocusId(id);
+      setCollapsed(prev => {
+        const n = new Set(prev || collectDefaultCollapsed(forest));
+        n.delete(id);
+        return n;
+      });
+    },
+    onDragStart: setDraggingId,
+    onDropPerson: handleMovePerson,
+    onDropHead: handleMakeHead
+  })) : React.createElement("div", {
+    key: pos.node.id,
+    style: {
+      position: "absolute",
+      left: pos.x,
+      top: pos.y
+    }
+  }, React.createElement(SiftOrgCard, {
+    node: pos.node,
+    selected: selectedTeamId === pos.node.teamId,
+    collapsed: collapsedSet,
+    dropTargetId: dropTargetId,
+    onSelectTeam: id => {
+      setSelectedTeamId(id);
+      setSelectedId(null);
+    },
+    onToggle: toggleNode,
+    onDropPerson: handleMovePerson
+  })))), React.createElement("div", {
+    className: "sift-zoom"
+  }, React.createElement("button", {
+    type: "button",
+    onClick: () => zoomBy(1.15),
+    "aria-label": "Zoom in"
+  }, "+"), React.createElement("button", {
+    type: "button",
+    onClick: () => zoomBy(0.87),
+    "aria-label": "Zoom out"
+  }, "\u2212"), React.createElement("button", {
+    type: "button",
+    onClick: fitView,
+    "aria-label": "Fit chart",
+    title: `${zoomLabel}%`
+  }, React.createElement(Maximize, {
     size: 14
-  }), "Import"))), React.createElement("div", {
-    className: "bg-blue-50 border-t border-blue-100 px-4 py-1.5 flex items-center gap-2 text-xs text-blue-600"
-  }, React.createElement(Crown, {
-    size: 12
-  }), React.createElement("span", null, "Shared team chart \u2014 edits save for everyone. Drag a person onto a team's ", React.createElement("strong", null, "crown drop zone"), " to set them as head, or onto the team body to move them as a member."))), React.createElement("div", {
-    className: "no-print w-full px-4 py-8 overflow-x-auto"
-  }, React.createElement("div", {
-    className: "flex justify-center mb-4"
-  }, React.createElement("div", {
-    className: "bg-gradient-to-r from-blue-700 to-blue-900 text-white rounded-xl shadow-lg px-10 py-4 flex items-center gap-4"
-  }, React.createElement(NFTYDoorLogo, {
-    size: 48
-  }), React.createElement("div", {
-    className: "text-left"
-  }, React.createElement("p", {
-    className: "font-bold text-xl tracking-wide"
-  }, "NFTY \u2014 Aug 26, 2026"), React.createElement("p", {
-    className: "text-xs opacity-80"
-  }, "Management")))), React.createElement("div", {
-    className: "flex justify-center"
-  }, React.createElement("div", {
-    className: "w-px h-6 bg-gray-300"
-  })), managementRoot?.head && React.createElement("div", {
-    className: "flex justify-center mb-4"
-  }, React.createElement(PersonCard, {
-    person: managementRoot.head,
-    accent: ACCENT_COLORS[0],
-    onUpdate: p => set(ts => updateTeamR(ts, managementRoot.id, {
-      head: p
-    })),
-    onDelete: () => set(ts => updateTeamR(ts, managementRoot.id, {
-      head: null
-    })),
-    isSearchMatch: searchIds.has(managementRoot.head.id)
-  })), React.createElement("div", {
-    className: "flex justify-center"
-  }, React.createElement("div", {
-    className: "w-px h-6 bg-gray-300"
-  })), React.createElement("div", {
-    className: "flex justify-center"
-  }, React.createElement("div", {
-    className: "h-px bg-gray-300 w-2/3 max-w-4xl"
-  })), React.createElement("div", {
-    className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mt-0 w-full"
-  }, mgmtBranches.map((branch, i) => {
-    const grad = i === 0 ? "from-blue-600 to-blue-700" : "from-violet-600 to-violet-700";
-    const border = i === 0 ? "border-blue-200" : "border-violet-200";
-    const bg = i === 0 ? "bg-blue-50/40" : "bg-violet-50/40";
-    return React.createElement("div", {
-      key: branch.id,
-      className: `flex flex-col items-center rounded-2xl border ${border} ${bg} p-6 pt-0 overflow-x-auto min-w-0 w-full`
-    }, React.createElement("div", {
-      className: "w-px h-6 bg-gray-300"
-    }), branch.head && React.createElement("div", {
-      className: `bg-gradient-to-r ${grad} text-white rounded-xl shadow-lg px-8 py-4 text-center mb-4 w-full max-w-xs`
-    }, React.createElement("p", {
-      className: "text-xs uppercase tracking-widest opacity-80 mb-1"
-    }, branch.head.title), React.createElement("p", {
-      className: "font-bold text-lg"
-    }, branch.head.name)), React.createElement("div", {
-      className: "w-px h-4 bg-gray-300"
-    }), branch.subteams?.length > 0 && React.createElement(React.Fragment, null, branch.subteams.length > 1 && React.createElement("div", {
-      className: "flex justify-center w-full"
-    }, React.createElement("div", {
-      className: "h-px bg-gray-300",
-      style: {
-        width: `${Math.min(branch.subteams.length * 320, 900)}px`
+  }))), React.createElement("div", {
+    className: "sift-minimap",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("svg", {
+    viewBox: `0 0 ${layout.width} ${layout.height}`,
+    preserveAspectRatio: "xMidYMid meet"
+  }, layout.positions.map(p => React.createElement("rect", {
+    key: p.node.id,
+    x: p.x,
+    y: p.y,
+    width: p.w,
+    height: p.h,
+    rx: "8",
+    fill: p.node.id === focusId ? "#2563eb" : "#cbd5e1"
+  })))), selectedMeta && React.createElement(EditPersonDrawer, {
+    person: selectedMeta.person,
+    teams: teams,
+    meta: selectedMeta,
+    onClose: () => setSelectedId(null),
+    onSave: savePerson,
+    onDelete: deleteSelected,
+    onMove: handleMovePerson,
+    onMakeHead: handleMakeHead,
+    onAddPerson: id => set(ts => addPersonR(ts, id)),
+    onAddSubteam: id => set(ts => addSubteamR(ts, id))
+  }), selectedTeam && !selectedMeta && React.createElement("div", {
+    className: "sift-team-panel",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("strong", null, selectedTeam.name), React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6,
+      marginTop: 8
+    }
+  }, React.createElement("button", {
+    className: "sift-btn",
+    onClick: () => set(ts => addPersonR(ts, selectedTeam.id))
+  }, "Add person"), React.createElement("button", {
+    className: "sift-btn",
+    onClick: () => set(ts => addSubteamR(ts, selectedTeam.id))
+  }, "Add team"), React.createElement("button", {
+    className: "sift-btn danger",
+    onClick: () => {
+      if (confirm("Delete team '" + selectedTeam.name + "' and all contents?")) {
+        set(ts => deleteTeamR(ts, selectedTeam.id));
+        setSelectedTeamId(null);
       }
-    })), React.createElement("div", {
-      className: "flex flex-wrap gap-8 justify-center w-full"
-    }, branch.subteams.map((st, si) => React.createElement("div", {
-      key: st.id,
-      className: "flex flex-col items-center",
-      style: {
-        minWidth: 288
-      }
-    }, React.createElement("div", {
-      className: "w-px h-4 bg-gray-300"
-    }), React.createElement(TeamNode, _extends({
-      team: st,
-      accent: ACCENT_COLORS[(i * 4 + si) % ACCENT_COLORS.length],
-      depth: 1
-    }, sharedNodeProps)))))));
-  })), unallocatedTeam && React.createElement("div", {
-    className: "w-full mt-12"
-  }, React.createElement("div", {
-    className: "bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden"
-  }, React.createElement("div", {
-    className: "bg-slate-600 text-white px-6 py-3 flex items-center justify-between"
-  }, React.createElement("div", {
-    className: "flex items-center gap-2"
-  }, React.createElement(Users, {
-    size: 16
-  }), React.createElement("h2", {
-    className: "font-semibold text-sm"
-  }, "Unallocated \u2014 ", (unallocatedTeam.people || []).filter(p => showOpenRoles || !p.isTBD).length, " people")), React.createElement("p", {
-    className: "text-xs opacity-80"
-  }, "Drag people into teams above when ready")), React.createElement("div", {
-    className: "p-6 bg-slate-50",
+    }
+  }, "Delete"))), unallocatedTeam && React.createElement("div", {
+    className: "sift-unalloc",
+    onClick: e => e.stopPropagation(),
     onDragOver: e => e.preventDefault(),
     onDrop: e => {
       e.preventDefault();
@@ -2839,51 +2597,20 @@ function NFTYOrgChart() {
       if (pid) handleMovePerson(pid, unallocatedTeam.id);
     }
   }, React.createElement("div", {
-    className: "flex flex-wrap gap-3 justify-center"
-  }, (showOpenRoles ? unallocatedTeam.people || [] : (unallocatedTeam.people || []).filter(p => !p.isTBD)).map(p => React.createElement(PersonCard, {
+    className: "sift-unalloc-head",
+    onClick: () => setUnallocatedOpen(v => !v)
+  }, React.createElement("span", null, "Unallocated \xB7 ", (unallocatedTeam.people || []).filter(p => showOpenRoles || !p.isTBD).length), React.createElement("span", null, unallocatedOpen ? "Hide" : "Show")), unallocatedOpen && React.createElement("div", {
+    className: "sift-unalloc-body"
+  }, (showOpenRoles ? unallocatedTeam.people || [] : (unallocatedTeam.people || []).filter(p => !p.isTBD)).map(p => React.createElement("div", {
     key: p.id,
-    person: p,
-    accent: TEAM_COLORS.slate,
-    onUpdate: up => set(ts => updatePersonR(ts, unallocatedTeam.id, up)),
-    onDelete: id => set(ts => deletePersonR(ts, unallocatedTeam.id, id)),
-    isSearchMatch: searchIds.has(p.id)
-  })))))), openRoles.length > 0 && React.createElement("div", {
-    className: "w-full max-w-3xl mx-auto mt-12 mb-4"
-  }, React.createElement("div", {
-    className: "bg-white rounded-xl shadow-md border border-amber-200 overflow-hidden"
-  }, React.createElement("div", {
-    className: "bg-amber-50 px-6 py-3 border-b border-amber-200 flex items-center gap-2"
-  }, React.createElement(AlertCircle, {
-    size: 16,
-    className: "text-amber-600"
-  }), React.createElement("h2", {
-    className: "font-semibold text-amber-800 text-sm"
-  }, "Hiring Summary \u2014 ", openRoles.length, " Open Position", openRoles.length !== 1 ? "s" : "")), React.createElement("table", {
-    className: "w-full text-sm"
-  }, React.createElement("thead", null, React.createElement("tr", {
-    className: "border-b border-gray-100 text-left text-gray-500"
-  }, React.createElement("th", {
-    className: "px-6 py-2 font-medium"
-  }, "#"), React.createElement("th", {
-    className: "px-6 py-2 font-medium"
-  }, "Position"), React.createElement("th", {
-    className: "px-6 py-2 font-medium"
-  }, "Team"), React.createElement("th", {
-    className: "px-6 py-2 font-medium"
-  }, "Hiring Manager"))), React.createElement("tbody", null, openRoles.map((r, idx) => React.createElement("tr", {
-    key: idx,
-    className: "border-b border-gray-50 hover:bg-amber-50/50"
-  }, React.createElement("td", {
-    className: "px-6 py-2 text-gray-400"
-  }, idx + 1), React.createElement("td", {
-    className: "px-6 py-2 font-medium text-gray-800"
-  }, r.title), React.createElement("td", {
-    className: "px-6 py-2 text-gray-600"
-  }, r.team), React.createElement("td", {
-    className: "px-6 py-2 text-gray-600"
-  }, r.hiringManager)))))))), React.createElement("div", {
-    className: "no-print text-center py-6 text-xs text-gray-400"
-  }, "NFTYDoor Org Chart \u2014 Click any card to edit \xB7 Drag to move \xB7 ", new Date().toLocaleDateString()), React.createElement(PrintLayout, {
+    className: "sift-chip",
+    draggable: true,
+    onDragStart: e => {
+      e.dataTransfer.setData("personId", p.id);
+      e.dataTransfer.effectAllowed = "move";
+    },
+    onClick: () => setSelectedId(p.id)
+  }, p.name))))), React.createElement(PrintLayout, {
     teams: teams
   }));
 }

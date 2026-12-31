@@ -828,166 +828,330 @@
       return list.map(t => t.id === teamId ? { ...t, head: person } : { ...t, subteams: injectPersonHead(t.subteams || [], teamId, person) });
     }
 
-    function PersonCard({ person, accent, onUpdate, onDelete, isSearchMatch }) {
-      const [editing, setEditing] = useState(false);
+    const COLOR_HEX = {
+      yellow: "#ca8a04", purple: "#9333ea", green: "#16a34a", pink: "#db2777",
+      blue: "#2563eb", red: "#dc2626", cyan: "#0891b2", orange: "#ea580c",
+      slate: "#475569", violet: "#7c3aed", emerald: "#059669", amber: "#d97706",
+      rose: "#e11d48", indigo: "#4f46e5", teal: "#0d9488",
+    };
+    const CARD_W = 236;
+    const CARD_H = 142;
+    const ORG_H = 86;
+    const H_GAP = 26;
+    const V_GAP = 62;
+    const DEFAULT_EXPAND_DEPTH = 2;
+
+    const Maximize = ({ size = 24, className }) => <svg {...svgProps(size, className)}><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>;
+    const MoreVertical = ({ size = 24, className }) => <svg {...svgProps(size, className)}><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>;
+
+    function teamColorKey(team, fallback = "blue") {
+      return (team && team.color && COLOR_HEX[team.color]) ? team.color : fallback;
+    }
+    function colorHex(key) {
+      return COLOR_HEX[key] || COLOR_HEX.blue;
+    }
+
+    function findTeamById(list, id) {
+      for (const t of list || []) {
+        if (t.id === id) return t;
+        const found = findTeamById(t.subteams || [], id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function findPersonMeta(list, personId, parent = null) {
+      for (const t of list || []) {
+        if (t.head?.id === personId) return { team: t, person: t.head, isHead: true, parent };
+        const member = (t.people || []).find(p => p.id === personId);
+        if (member) return { team: t, person: member, isHead: false, parent };
+        const nested = findPersonMeta(t.subteams || [], personId, t);
+        if (nested) return nested;
+      }
+      return null;
+    }
+
+    function flattenTeams(list, acc = []) {
+      (list || []).forEach(t => {
+        acc.push(t);
+        flattenTeams(t.subteams || [], acc);
+      });
+      return acc;
+    }
+
+    function personVisible(person, showOpenRoles) {
+      return person && (showOpenRoles || !person.isTBD);
+    }
+
+    function buildChartNodeFromTeam(team, inheritedColor, showOpenRoles, depth) {
+      const color = teamColorKey(team, inheritedColor);
+      const children = [];
+      (team.people || []).filter(p => personVisible(p, showOpenRoles)).forEach(p => {
+        children.push({
+          id: p.id,
+          kind: "person",
+          person: p,
+          teamId: team.id,
+          teamName: team.name,
+          color,
+          isHead: false,
+          children: [],
+          depth: depth + 1,
+        });
+      });
+      (team.subteams || []).forEach(st => {
+        if (st.name === "Unallocated") return;
+        const child = buildChartNodeFromTeam(st, color, showOpenRoles, depth + 1);
+        if (child) children.push(child);
+      });
+      if (personVisible(team.head, showOpenRoles)) {
+        return {
+          id: team.head.id,
+          kind: "person",
+          person: team.head,
+          teamId: team.id,
+          teamName: team.name,
+          color,
+          isHead: true,
+          children,
+          depth,
+        };
+      }
+      return {
+        id: "team:" + team.id,
+        kind: "org",
+        person: null,
+        teamId: team.id,
+        teamName: team.name,
+        color,
+        isHead: false,
+        children,
+        depth,
+      };
+    }
+
+    function buildChartForest(teams, showOpenRoles) {
+      const roots = [];
+      (teams || []).forEach(t => {
+        if (t.name === "Unallocated") return;
+        roots.push(buildChartNodeFromTeam(t, teamColorKey(t, "blue"), showOpenRoles, 0));
+      });
+      return roots;
+    }
+
+    function walkChart(nodes, fn, parent = null) {
+      (nodes || []).forEach(n => {
+        fn(n, parent);
+        walkChart(n.children, fn, n);
+      });
+    }
+
+    function findChartNode(nodes, id) {
+      for (const n of nodes || []) {
+        if (n.id === id) return n;
+        const found = findChartNode(n.children, id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function ancestorIdsFor(nodes, targetId, trail = []) {
+      for (const n of nodes || []) {
+        if (n.id === targetId) return trail;
+        const found = ancestorIdsFor(n.children, targetId, trail.concat(n.id));
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function collectDefaultCollapsed(nodes, into = new Set()) {
+      walkChart(nodes, (n) => {
+        if (n.depth >= DEFAULT_EXPAND_DEPTH && (n.children || []).length) into.add(n.id);
+      });
+      return into;
+    }
+
+    function nodeHeight(node) {
+      return node.kind === "org" ? ORG_H : CARD_H;
+    }
+
+    function measureChart(node, collapsed) {
+      const kids = (!collapsed.has(node.id) && node.children) ? node.children : [];
+      if (!kids.length) {
+        node._w = CARD_W;
+        return CARD_W;
+      }
+      const total = kids.reduce((sum, ch) => sum + measureChart(ch, collapsed), 0) + H_GAP * (kids.length - 1);
+      node._w = Math.max(CARD_W, total);
+      return node._w;
+    }
+
+    function placeChart(node, left, top, collapsed, positions, links) {
+      const x = left + (node._w - CARD_W) / 2;
+      const h = nodeHeight(node);
+      positions.push({ node, x, y: top, w: CARD_W, h });
+      const kids = (!collapsed.has(node.id) && node.children) ? node.children : [];
+      if (!kids.length) return;
+      const childTop = top + h + V_GAP;
+      let cursor = left;
+      const childCenters = [];
+      kids.forEach(ch => {
+        placeChart(ch, cursor, childTop, collapsed, positions, links);
+        childCenters.push({ x: cursor + ch._w / 2, y: childTop });
+        cursor += ch._w + H_GAP;
+      });
+      links.push({
+        fromX: x + CARD_W / 2,
+        fromY: top + h,
+        children: childCenters,
+      });
+    }
+
+    function layoutForest(roots, collapsed) {
+      const positions = [];
+      const links = [];
+      let left = 40;
+      let maxH = 0;
+      roots.forEach(root => {
+        measureChart(root, collapsed);
+        placeChart(root, left, 56, collapsed, positions, links);
+        left += root._w + 80;
+      });
+      positions.forEach(p => { maxH = Math.max(maxH, p.y + p.h); });
+      return { positions, links, width: Math.max(left, 800), height: Math.max(maxH + 80, 600) };
+    }
+
+    function SiftAvatar({ person, size = 52, color }) {
+      if (person?.photoUrl) {
+        return <img src={person.photoUrl} alt="" className="sift-avatar" style={{ width: size, height: size }} />;
+      }
+      const initials = getInitials(person?.name);
+      return (
+        <div className="sift-avatar sift-avatar-fallback" style={{ width: size, height: size, background: color, fontSize: size * 0.34 }}>
+          {person?.isTBD ? "?" : initials}
+        </div>
+      );
+    }
+
+    function EditPersonDrawer({ person, teams, meta, onClose, onSave, onDelete, onMove, onMakeHead, onAddPerson, onAddSubteam }) {
       const [draft, setDraft] = useState(() => normalizePerson({ ...person }));
-      const isTBD = person.isTBD;
-      const title = person.title || person.role || "";
-
-      const save = () => { onUpdate(normalizePerson({ ...draft })); setEditing(false); };
-      const cancel = () => { setDraft(normalizePerson({ ...person })); setEditing(false); };
-
-      if (editing) {
-        return (
-          <div className={`bg-white rounded-lg shadow-md border-2 ${accent.border} p-4 w-64 space-y-2`} onClick={e => e.stopPropagation()}>
-            <input className="w-full border rounded px-2 py-1 text-sm" placeholder="Name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
-            <input className="w-full border rounded px-2 py-1 text-sm" placeholder="Title" value={draft.title || ""} onChange={e => setDraft({ ...draft, title: e.target.value })} />
-            <div className={`w-full border-2 border-dashed rounded px-2 py-3 text-center text-xs cursor-pointer transition ${draft.photoUrl ? "border-green-300 bg-green-50" : "border-gray-300 hover:border-blue-400 hover:bg-blue-50"}`}
+      const teamOptions = flattenTeams(teams).filter(t => t.name !== "NFTY" || true);
+      const save = () => { onSave(normalizePerson({ ...draft })); onClose(); };
+      return (
+        <div className="sift-drawer" onClick={e => e.stopPropagation()}>
+          <div className="sift-drawer-head">
+            <div>
+              <div className="sift-drawer-kicker">{meta?.team?.name || "Person"}</div>
+              <div className="sift-drawer-title">{person.isTBD ? "Open role" : person.name}</div>
+            </div>
+            <button className="sift-icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
+          </div>
+          <div className="sift-drawer-body">
+            <label>Name<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
+            <label>Title<input value={draft.title || ""} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
+            <label>Working hours<input value={draft.workingHours || ""} onChange={e => setDraft({ ...draft, workingHours: e.target.value || null })} placeholder="Mon–Fri 9am–5pm" /></label>
+            <label className="sift-check"><input type="checkbox" checked={!!draft.isTBD} onChange={e => setDraft({ ...draft, isTBD: e.target.checked })} /> Open / TBD role</label>
+            <div className={`sift-photo-drop ${draft.photoUrl ? "has-photo" : ""}`}
               onDragOver={e => e.preventDefault()}
               onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f?.type.startsWith("image/")) { const r = new FileReader(); r.onload = ev => setDraft(d => ({ ...d, photoUrl: ev.target.result })); r.readAsDataURL(f); } }}
               onClick={() => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.onchange = e => { const f = e.target.files?.[0]; if (f) { const r = new FileReader(); r.onload = ev => setDraft(d => ({ ...d, photoUrl: ev.target.result })); r.readAsDataURL(f); } }; i.click(); }}>
-              {draft.photoUrl ? <div className="flex items-center justify-center gap-2"><img src={draft.photoUrl} className="w-10 h-10 rounded-full object-cover" alt="" /><span className="text-green-700">Photo added</span><button onClick={e => { e.stopPropagation(); setDraft(d => ({ ...d, photoUrl: null })); }} className="p-0.5 rounded hover:bg-red-100"><X size={12} className="text-red-400" /></button></div> : <span className="text-gray-400">Drop photo or click to browse</span>}
+              {draft.photoUrl ? <><img src={draft.photoUrl} alt="" /><span>Photo added</span><button onClick={e => { e.stopPropagation(); setDraft(d => ({ ...d, photoUrl: null })); }}>Remove</button></> : <span>Drop a photo or click to browse</span>}
             </div>
-            <input className="w-full border rounded px-2 py-1 text-sm" placeholder="Working hours (e.g. Mon–Fri 9am–5pm)" value={draft.workingHours || ""} onChange={e => setDraft({ ...draft, workingHours: e.target.value || null })} />
-            <div className="flex gap-2 justify-end">
-              <button onClick={cancel} className="p-1 rounded hover:bg-gray-100"><X size={16} /></button>
-              <button onClick={save} className="p-1 rounded bg-blue-600 text-white hover:bg-blue-700"><Check size={16} /></button>
-            </div>
-          </div>
-        );
-      }
-
-      return (
-        <div
-          draggable
-          onDragStart={e => { e.dataTransfer.setData("personId", person.id); e.dataTransfer.effectAllowed = "move"; }}
-          className={`group relative bg-white rounded-lg shadow-sm border ${isTBD ? "border-dashed border-gray-400 opacity-75" : accent.border} p-3 w-64 cursor-grab active:cursor-grabbing transition-all hover:shadow-md ${isSearchMatch ? "ring-2 ring-yellow-400" : ""}`}
-          onClick={() => setEditing(true)}
-        >
-          {isTBD && <div className="absolute top-1 right-1"><AlertCircle size={14} className="text-gray-400" /></div>}
-          <div className="flex items-start gap-2.5">
-            <div className="shrink-0 mt-0.5"><Avatar person={person} size={34} accent={accent} /></div>
-            <div className="flex-1 min-w-0">
-              <p className={`font-semibold text-sm truncate ${isTBD ? "text-gray-400 italic" : "text-gray-800"}`}>{person.name}</p>
-              {title && <p className={`text-xs truncate ${isTBD ? "text-gray-400" : "text-gray-500"}`}>{title}</p>}
-              {person.workingHours && (
-                <p className="text-xs text-gray-400 truncate flex items-center gap-1 mt-0.5"><Clock size={10} className="shrink-0" />{person.workingHours}</p>
-              )}
-            </div>
-            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0">
-              <button onClick={e => { e.stopPropagation(); setEditing(true); }} className="p-0.5 rounded hover:bg-gray-100"><Edit3 size={12} className="text-gray-400" /></button>
-              <button onClick={e => { e.stopPropagation(); if (confirm("Delete " + person.name + "?")) onDelete(person.id); }} className="p-0.5 rounded hover:bg-red-50"><Trash2 size={12} className="text-red-400" /></button>
-              <GripVertical size={12} className="text-gray-300" />
+            <label>Move to team
+              <select defaultValue={meta?.team?.id || ""} onChange={e => { if (e.target.value) onMove(person.id, e.target.value); }}>
+                {teamOptions.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </label>
+            <div className="sift-drawer-actions">
+              <button className="sift-btn" onClick={save}>Save</button>
+              {!meta?.isHead && meta?.team && <button className="sift-btn ghost" onClick={() => { onMakeHead(person.id, meta.team.id); onClose(); }}>Make team lead</button>}
+              {meta?.team && <button className="sift-btn ghost" onClick={() => onAddPerson(meta.team.id)}>Add person</button>}
+              {meta?.team && <button className="sift-btn ghost" onClick={() => onAddSubteam(meta.team.id)}>Add team</button>}
+              <button className="sift-btn danger" onClick={() => { if (confirm("Delete " + person.name + "?")) { onDelete(); onClose(); } }}>Delete</button>
             </div>
           </div>
         </div>
       );
     }
 
-    function TeamNode({ team, accent: parentAccent, depth, searchIds, showOpenRoles, onUpdateTeam, onDeleteTeam, onAddPerson, onAddSubteam, onUpdatePerson, onDeletePerson, onMovePerson, onMakeHead, onToggleCollapse }) {
-      const accent = team.color && TEAM_COLORS[team.color] ? TEAM_COLORS[team.color] : parentAccent;
-      const headCount = countPeople(team, showOpenRoles);
-      const [editingName, setEditingName] = useState(false);
-      const [draftName, setDraftName] = useState(team.name);
-      const [dragOverBody, setDragOverBody] = useState(false);
-      const [dragOverHead, setDragOverHead] = useState(false);
-
-      const visiblePeople = useMemo(() => showOpenRoles ? (team.people || []) : (team.people || []).filter(p => !p.isTBD), [team.people, showOpenRoles]);
-
-      const handleBodyDrop = (e) => {
-        e.preventDefault(); e.stopPropagation(); setDragOverBody(false);
-        const pid = e.dataTransfer.getData("personId");
-        if (pid) onMovePerson(pid, team.id);
-      };
-      const handleHeadDrop = (e) => {
-        e.preventDefault(); e.stopPropagation(); setDragOverHead(false);
-        const pid = e.dataTransfer.getData("personId");
-        if (pid) onMakeHead(pid, team.id);
-      };
-
+    function SiftPersonCard({ node, selected, focused, collapsed, draggingId, dropTargetId, onSelect, onToggle, onExpandAll, onFocusHere, onDragStart, onDropPerson, onDropHead }) {
+      const person = node.person;
+      const title = person.title || person.role || "";
+      const hex = colorHex(node.color);
+      const reports = (node.children || []).length;
+      const isCollapsed = collapsed.has(node.id);
       return (
-        <div className="flex flex-col items-center w-full">
-          <div
-            className={`rounded-xl shadow-md overflow-hidden w-full max-w-xs mb-2 transition-all ${dragOverBody ? "ring-2 ring-blue-400 scale-[1.01]" : ""}`}
-            onDragOver={e => { e.preventDefault(); setDragOverBody(true); }}
-            onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOverBody(false); }}
-            onDrop={handleBodyDrop}
-          >
-            <div className={`${accent.bg} text-white px-4 py-2 flex items-center justify-between cursor-pointer select-none`} onClick={() => onToggleCollapse(team.id)}>
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                {team.logo === "crombie" && <CrombieLogo size={22} />}
-                {team.collapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-                {editingName
-                  ? <input className="bg-white/20 rounded px-1 text-sm text-white w-full" value={draftName} onChange={e => setDraftName(e.target.value)} onBlur={() => { onUpdateTeam(team.id, { name: draftName }); setEditingName(false); }} onKeyDown={e => { if (e.key === "Enter") { onUpdateTeam(team.id, { name: draftName }); setEditingName(false); } }} onClick={e => e.stopPropagation()} autoFocus />
-                  : <span className="font-semibold text-sm truncate" onDoubleClick={e => { e.stopPropagation(); setEditingName(true); }}>{team.name}</span>}
-              </div>
-              <span className="bg-white/20 rounded-full px-2 py-0.5 text-xs font-medium flex items-center gap-1 ml-2 shrink-0"><Users size={12} />{headCount}</span>
-            </div>
-
-            {!team.collapsed && (
-              <div
-                className={`border-b ${accent.border} transition-all`}
-                onDragOver={e => { e.preventDefault(); e.stopPropagation(); setDragOverHead(true); setDragOverBody(false); }}
-                onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOverHead(false); }}
-                onDrop={handleHeadDrop}
-              >
-                {team.head ? (
-                  <div className={`${accent.light} px-3 py-2`}>
-                    <div className="flex items-center gap-1 mb-1">
-                      <Crown size={11} className={accent.text} />
-                    </div>
-                    <PersonCard person={team.head} accent={accent} onUpdate={p => onUpdateTeam(team.id, { head: p })} onDelete={() => onUpdateTeam(team.id, { head: null })} isSearchMatch={searchIds.has(team.head.id)} />
-                  </div>
-                ) : (
-                  <div className={`px-3 py-2 transition-all ${dragOverHead ? `${accent.light} ring-2 ring-inset ${accent.border}` : "bg-white/60"}`}>
-                    <div className={`border-2 border-dashed rounded-lg p-3 flex items-center justify-center gap-2 text-xs transition-all ${dragOverHead ? `${accent.border} ${accent.text} bg-white` : "border-gray-200 text-gray-400"}`}>
-                      <Crown size={13} className={dragOverHead ? accent.text : "text-gray-300"} />
-                      <span>{dragOverHead ? "Drop to set as department head" : "Drag a card here to set department head"}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {!team.collapsed && (
-              <div className="bg-gray-50 px-3 py-1.5 flex gap-1 justify-end border-t border-gray-100">
-                <button onClick={() => onAddPerson(team.id)} className="text-xs flex items-center gap-1 text-gray-500 hover:text-blue-600 px-2 py-0.5 rounded hover:bg-blue-50"><Plus size={12} />Person</button>
-                <button onClick={() => onAddSubteam(team.id)} className="text-xs flex items-center gap-1 text-gray-500 hover:text-emerald-600 px-2 py-0.5 rounded hover:bg-emerald-50"><Plus size={12} />Team</button>
-                <button onClick={() => { if (confirm("Delete team '" + team.name + "' and all contents?")) onDeleteTeam(team.id); }} className="text-xs flex items-center gap-1 text-gray-500 hover:text-red-600 px-2 py-0.5 rounded hover:bg-red-50"><Trash2 size={12} /></button>
-              </div>
-            )}
+        <div
+          className={`sift-card ${person.isTBD ? "is-open" : ""} ${selected ? "is-selected" : ""} ${focused ? "is-focused" : ""} ${dropTargetId === node.id ? "is-drop" : ""}`}
+          style={{ width: CARD_W, height: CARD_H, borderColor: hex }}
+          data-node-id={node.id}
+          draggable
+          onDragStart={e => { e.dataTransfer.setData("personId", person.id); e.dataTransfer.effectAllowed = "move"; onDragStart(person.id); }}
+          onDragOver={e => { e.preventDefault(); e.stopPropagation(); }}
+          onDrop={e => {
+            e.preventDefault(); e.stopPropagation();
+            const pid = e.dataTransfer.getData("personId");
+            if (!pid || pid === person.id) return;
+            if (e.shiftKey && node.isHead) onDropHead(pid, node.teamId);
+            else onDropPerson(pid, node.teamId);
+          }}
+          onClick={e => { e.stopPropagation(); onSelect(person.id); }}
+        >
+          <div className="sift-card-accent" style={{ background: hex }} />
+          <SiftAvatar person={person} color={hex} />
+          <div className="sift-card-dept" style={{ color: hex }}>{node.teamName}</div>
+          <div className={`sift-card-name ${person.isTBD ? "is-open" : ""}`}>{person.isTBD ? (person.name === "TBD" || person.name === "Open" ? "Open role" : person.name) : person.name}</div>
+          <div className="sift-card-title">{person.isTBD ? (title || "Open role") : (title || "Team member")}</div>
+          {person.workingHours && <div className="sift-card-hours"><Clock size={11} />{person.workingHours}</div>}
+          <div className="sift-card-foot">
+            {reports > 0 ? (
+              <button className="sift-reports" onClick={e => { e.stopPropagation(); onToggle(node.id); }}>
+                <Users size={13} />
+                <span>{reports} {reports === 1 ? "report" : "reports"}</span>
+                {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+              </button>
+            ) : <span className="sift-reports muted">No reports</span>}
+            <button className="sift-icon-btn" onClick={e => { e.stopPropagation(); onSelect(person.id); }} aria-label="Card actions"><MoreVertical size={14} /></button>
           </div>
-
-          {!team.collapsed && (
-            <div className="flex flex-col items-center w-full">
-              {visiblePeople.length > 0 && (
-                <div className="flex flex-wrap gap-3 justify-center mt-2 w-full px-2">
-                  {visiblePeople.map(p => (
-                    <PersonCard key={p.id} person={p} accent={accent}
-                      onUpdate={up => onUpdatePerson(team.id, up)}
-                      onDelete={id => onDeletePerson(team.id, id)}
-                      isSearchMatch={searchIds.has(p.id)} />
-                  ))}
-                </div>
-              )}
-              {team.subteams?.length > 0 && (
-                <div className="mt-4 w-full">
-                  <div className="flex justify-center"><div className="w-px h-6 bg-gray-300" /></div>
-                  {team.subteams.length > 1 && <div className="flex justify-center"><div className="h-px bg-gray-300" style={{ width: `${Math.min(team.subteams.length * 300, 1200)}px` }} /></div>}
-                  <div className="flex flex-wrap gap-8 justify-center w-full">
-                    {team.subteams.map(st => (
-                      <div key={st.id} className="flex flex-col items-center" style={{ minWidth: 288 }}>
-                        <div className="w-px h-4 bg-gray-300" />
-                        <TeamNode team={st} accent={accent} depth={depth + 1} searchIds={searchIds} showOpenRoles={showOpenRoles}
-                          onUpdateTeam={onUpdateTeam} onDeleteTeam={onDeleteTeam} onAddPerson={onAddPerson} onAddSubteam={onAddSubteam}
-                          onUpdatePerson={onUpdatePerson} onDeletePerson={onDeletePerson} onMovePerson={onMovePerson} onMakeHead={onMakeHead} onToggleCollapse={onToggleCollapse} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+          {selected && (
+            <div className="sift-card-menu" onClick={e => e.stopPropagation()}>
+              {reports > 0 && <button onClick={() => onExpandAll(node.id)}>Expand all reports</button>}
+              <button onClick={() => onFocusHere(node.id)}>Start from here</button>
             </div>
           )}
+        </div>
+      );
+    }
+
+    function SiftOrgCard({ node, selected, collapsed, dropTargetId, onSelectTeam, onToggle, onDropPerson }) {
+      const hex = colorHex(node.color);
+      const reports = (node.children || []).length;
+      const isCollapsed = collapsed.has(node.id);
+      return (
+        <div
+          className={`sift-org-card ${selected ? "is-selected" : ""} ${dropTargetId === node.id ? "is-drop" : ""}`}
+          style={{ width: CARD_W, height: ORG_H, borderColor: hex }}
+          data-node-id={node.id}
+          onDragOver={e => { e.preventDefault(); e.stopPropagation(); }}
+          onDrop={e => {
+            e.preventDefault(); e.stopPropagation();
+            const pid = e.dataTransfer.getData("personId");
+            if (pid) onDropPerson(pid, node.teamId);
+          }}
+          onClick={e => { e.stopPropagation(); onSelectTeam(node.teamId); }}
+        >
+          <div className="sift-card-accent" style={{ background: hex }} />
+          <div className="sift-org-kicker">Team</div>
+          <div className="sift-org-name">{node.teamName}</div>
+          <div className="sift-card-foot">
+            {reports > 0 ? (
+              <button className="sift-reports" onClick={e => { e.stopPropagation(); onToggle(node.id); }}>
+                <Users size={13} />
+                <span>{reports} {reports === 1 ? "person" : "people"}</span>
+                {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+              </button>
+            ) : <span className="sift-reports muted">Empty team</span>}
+          </div>
         </div>
       );
     }
@@ -1101,11 +1265,37 @@
     function NFTYOrgChart() {
       const [teams, setTeams] = useState(loadSavedData);
       const [search, setSearch] = useState("");
+      const [searchOpen, setSearchOpen] = useState(false);
       const [exportMsg, setExportMsg] = useState("");
       const [showOpenRoles, setShowOpenRoles] = useState(true);
       const [saveStatus, setSaveStatus] = useState("saved");
       const [cloudState, setCloudState] = useState("loading");
+      const [collapsed, setCollapsed] = useState(null);
+      const [collapseReady, setCollapseReady] = useState(false);
+      const [selectedId, setSelectedId] = useState(null);
+      const [selectedTeamId, setSelectedTeamId] = useState(null);
+      const [focusId, setFocusId] = useState(null);
+      const [rootFocusId, setRootFocusId] = useState(null);
+      const [draggingId, setDraggingId] = useState(null);
+      const [dropTargetId, setDropTargetId] = useState(null);
+      const [zoomLabel, setZoomLabel] = useState(100);
+      const [unallocatedOpen, setUnallocatedOpen] = useState(false);
       const saveTimer = useRef(null);
+      const teamsRef = useRef(teams);
+      teamsRef.current = teams;
+      const viewportRef = useRef(null);
+      const canvasRef = useRef(null);
+      const viewRef = useRef({ x: 40, y: 20, scale: 0.9 });
+      const panRef = useRef(null);
+      const layoutRef = useRef({ positions: [], width: 800, height: 600 });
+
+      const applyView = () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const { x, y, scale } = viewRef.current;
+        canvas.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        setZoomLabel(Math.round(scale * 100));
+      };
 
       useEffect(() => {
         let cancelled = false;
@@ -1113,15 +1303,14 @@
           try {
             const res = await fetchCloudState();
             if (cancelled) return;
-            // No Blob store configured → local-only mode (no red error).
             if (res.status === 503) {
               setTeams(loadSavedData());
               setCloudState("off");
               return;
             }
             if (res.status === 404) {
-              const local = loadSavedData();
-              setTeams(local);
+              const local = teamsRef.current || loadSavedData();
+              setTeams(prev => prev || local);
               const up = await saveCloudState(local);
               if (cancelled) return;
               setCloudState(up.ok ? "ready" : "error");
@@ -1141,8 +1330,8 @@
               setCloudState("ready");
               return;
             }
-            const local = loadSavedData();
-            setTeams(local);
+            const local = teamsRef.current || loadSavedData();
+            setTeams(prev => prev || local);
             const up = await saveCloudState(local);
             if (cancelled) return;
             setCloudState(up.ok ? "ready" : "error");
@@ -1181,6 +1370,8 @@
 
       const handleMovePerson = (personId, targetTeamId) => {
         setTeams(prev => {
+          const meta = findPersonMeta(prev, personId);
+          if (meta?.team?.id === targetTeamId && !meta.isHead) return prev;
           const [stripped, person] = excisePerson(prev, personId);
           if (!person) return prev;
           return injectPersonPeople(stripped, targetTeamId, person);
@@ -1209,13 +1400,34 @@
         });
       };
 
-      const searchIds = useMemo(() => {
-        if (!teams || !search.trim()) return new Set();
+      const forest = useMemo(() => teams ? buildChartForest(teams, showOpenRoles) : [], [teams, showOpenRoles]);
+      const collapsedSet = collapsed || collectDefaultCollapsed(forest);
+
+      useEffect(() => {
+        if (!forest.length) return;
+        setCollapsed(prev => {
+          if (prev && [...prev].some(id => findChartNode(forest, id))) return prev;
+          return collectDefaultCollapsed(forest);
+        });
+        setCollapseReady(true);
+      }, [forest]);
+
+      const visibleForest = useMemo(() => {
+        if (!rootFocusId) return forest;
+        const node = findChartNode(forest, rootFocusId);
+        return node ? [node] : forest;
+      }, [forest, rootFocusId]);
+
+      const layout = useMemo(() => layoutForest(visibleForest, collapsedSet), [visibleForest, collapsedSet]);
+      layoutRef.current = layout;
+
+      const searchMatches = useMemo(() => {
+        if (!teams || !search.trim()) return [];
         const q = search.toLowerCase();
-        return new Set(flattenPeople(teams).filter(p => {
+        return flattenPeople(teams).filter(p => {
           const title = p.title || p.role || "";
           return p.name.toLowerCase().includes(q) || title.toLowerCase().includes(q) || (p.workingHours || "").toLowerCase().includes(q);
-        }).map(p => p.id));
+        }).slice(0, 12);
       }, [search, teams]);
 
       const openRoles = useMemo(() => teams ? collectOpenRoles(teams) : [], [teams]);
@@ -1226,6 +1438,141 @@
         walk(teams);
         return c;
       }, [teams, showOpenRoles]);
+
+      const unallocatedTeam = teams?.find(t => t.name === "Unallocated");
+      const selectedMeta = selectedId && teams ? findPersonMeta(teams, selectedId) : null;
+      const selectedTeam = selectedTeamId && teams ? findTeamById(teams, selectedTeamId) : null;
+
+      const fitView = () => {
+        const vp = viewportRef.current;
+        if (!vp) return;
+        const { width, height } = layoutRef.current;
+        const pad = 48;
+        const fitted = Math.min(1.05, Math.max(0.1, Math.min((vp.clientWidth - pad) / Math.max(width, 1), (vp.clientHeight - pad) / Math.max(height, 1))));
+        const narrow = vp.clientWidth < 720;
+        const scale = narrow ? Math.max(fitted, 0.82) : fitted;
+        const root = layoutRef.current.positions[0];
+        if (narrow && root && scale > fitted + 0.01) {
+          viewRef.current = {
+            scale,
+            x: vp.clientWidth / 2 - (root.x + root.w / 2) * scale,
+            y: 28,
+          };
+        } else {
+          viewRef.current = {
+            scale,
+            x: (vp.clientWidth - width * scale) / 2,
+            y: 24,
+          };
+        }
+        applyView();
+      };
+
+      const focusNode = (id) => {
+        const pos = layoutRef.current.positions.find(p => p.node.id === id);
+        const vp = viewportRef.current;
+        if (!pos || !vp) return;
+        const scale = Math.max(viewRef.current.scale, 0.85);
+        viewRef.current = {
+          scale,
+          x: vp.clientWidth / 2 - (pos.x + pos.w / 2) * scale,
+          y: vp.clientHeight / 2 - (pos.y + pos.h / 2) * scale,
+        };
+        applyView();
+        setFocusId(id);
+      };
+
+      const revealPerson = (personId) => {
+        const ancestors = ancestorIdsFor(forest, personId) || [];
+        setRootFocusId(null);
+        setCollapsed(prev => {
+          const next = new Set(prev || collectDefaultCollapsed(forest));
+          ancestors.forEach(id => next.delete(id));
+          return next;
+        });
+        setSelectedId(null);
+        setSearchOpen(false);
+        setTimeout(() => focusNode(personId), 40);
+      };
+
+      useEffect(() => {
+        if (!collapseReady) return;
+        const t = setTimeout(fitView, 30);
+        const onResize = () => fitView();
+        window.addEventListener("resize", onResize);
+        return () => { clearTimeout(t); window.removeEventListener("resize", onResize); };
+      }, [collapseReady, rootFocusId]);
+
+      useEffect(() => {
+        const vp = viewportRef.current;
+        if (!vp) return;
+        const onWheel = (e) => {
+          e.preventDefault();
+          const rect = vp.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const old = viewRef.current.scale;
+          const next = Math.min(1.8, Math.max(0.1, old * (e.deltaY > 0 ? 0.92 : 1.08)));
+          viewRef.current = {
+            scale: next,
+            x: mx - (mx - viewRef.current.x) * (next / old),
+            y: my - (my - viewRef.current.y) * (next / old),
+          };
+          applyView();
+        };
+        vp.addEventListener("wheel", onWheel, { passive: false });
+        return () => vp.removeEventListener("wheel", onWheel);
+      }, [collapseReady]);
+
+      const zoomBy = (factor) => {
+        const vp = viewportRef.current;
+        if (!vp) return;
+        const old = viewRef.current.scale;
+        const next = Math.min(1.8, Math.max(0.1, old * factor));
+        const mx = vp.clientWidth / 2;
+        const my = vp.clientHeight / 2;
+        viewRef.current = {
+          scale: next,
+          x: mx - (mx - viewRef.current.x) * (next / old),
+          y: my - (my - viewRef.current.y) * (next / old),
+        };
+        applyView();
+      };
+
+      const onPointerDown = (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest(".sift-card, .sift-org-card, .sift-drawer, .sift-zoom, .sift-minimap, button, input, select, a")) return;
+        panRef.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      };
+      const onPointerMove = (e) => {
+        if (!panRef.current) return;
+        viewRef.current = {
+          ...viewRef.current,
+          x: panRef.current.vx + (e.clientX - panRef.current.x),
+          y: panRef.current.vy + (e.clientY - panRef.current.y),
+        };
+        applyView();
+      };
+      const onPointerUp = () => { panRef.current = null; };
+
+      const toggleNode = (id) => {
+        setCollapsed(prev => {
+          const next = new Set(prev || collectDefaultCollapsed(forest));
+          if (next.has(id)) next.delete(id); else next.add(id);
+          return next;
+        });
+      };
+
+      const expandAllUnder = (id) => {
+        const node = findChartNode(forest, id);
+        if (!node) return;
+        setCollapsed(prev => {
+          const next = new Set(prev || collectDefaultCollapsed(forest));
+          walkChart([node], n => next.delete(n.id));
+          return next;
+        });
+      };
 
       const handleExport = () => {
         navigator.clipboard.writeText(JSON.stringify(teams, null, 2)).then(() => { setExportMsg("Copied!"); setTimeout(() => setExportMsg(""), 2000); }).catch(() => setExportMsg("Copy failed"));
@@ -1245,7 +1592,7 @@
       };
       const handleImport = () => {
         const json = prompt("Paste JSON org data:"); if (!json) return;
-        try { setTeams(JSON.parse(json)); } catch { alert("Invalid JSON"); }
+        try { setTeams(JSON.parse(json)); setCollapseReady(false); } catch { alert("Invalid JSON"); }
       };
       const handlePrint = () => {
         setTeams(ts => {
@@ -1261,25 +1608,20 @@
         });
       };
 
-      const sharedNodeProps = {
-        searchIds, showOpenRoles,
-        onUpdateTeam: (id, upd) => set(ts => updateTeamR(ts, id, upd)),
-        onDeleteTeam: (id) => set(ts => deleteTeamR(ts, id)),
-        onAddPerson: (id) => set(ts => addPersonR(ts, id)),
-        onAddSubteam: (id) => set(ts => addSubteamR(ts, id)),
-        onUpdatePerson: (tid, p) => set(ts => updatePersonR(ts, tid, p)),
-        onDeletePerson: (tid, pid) => set(ts => deletePersonR(ts, tid, pid)),
-        onMovePerson: handleMovePerson,
-        onMakeHead: handleMakeHead,
-        onToggleCollapse: (id) => set(ts => toggleCollapseR(ts, id)),
+      const savePerson = (person) => {
+        if (!selectedMeta) return;
+        if (selectedMeta.isHead) set(ts => updateTeamR(ts, selectedMeta.team.id, { head: person }));
+        else set(ts => updatePersonR(ts, selectedMeta.team.id, person));
+      };
+      const deleteSelected = () => {
+        if (!selectedMeta) return;
+        if (selectedMeta.isHead) set(ts => updateTeamR(ts, selectedMeta.team.id, { head: null }));
+        else set(ts => deletePersonR(ts, selectedMeta.team.id, selectedMeta.person.id));
+        setSelectedId(null);
       };
 
-      const managementRoot = teams?.find(t => t.name === "NFTY") || teams?.[0];
-      const unallocatedTeam = teams?.find(t => t.name === "Unallocated");
-      const mgmtBranches = managementRoot?.subteams || [];
-
       return (
-        <div className="min-h-screen w-full bg-gradient-to-br from-gray-50 to-gray-100">
+        <div className="sift-app">
           <style>{`
             @media print {
               body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
@@ -1288,148 +1630,263 @@
               @page{size:landscape;margin:0.5in}
             }
             .print-only{display:none}
+            .sift-app{height:100vh;display:flex;flex-direction:column;background:#eef1f5;color:#1f2937;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+            .sift-top{background:#fff;border-bottom:1px solid #e5e7eb;z-index:40}
+            .sift-top-row{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+            .sift-brand{display:flex;align-items:center;gap:10px;min-width:180px}
+            .sift-brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-0.02em}
+            .sift-brand p{margin:0;font-size:11px;color:#6b7280}
+            .sift-search{position:relative;flex:1;min-width:220px;max-width:420px}
+            .sift-search input{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:8px 12px 8px 34px;font-size:13px;background:#f9fafb}
+            .sift-search input:focus{outline:2px solid #93c5fd;background:#fff}
+            .sift-search .sift-search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9ca3af}
+            .sift-search-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.12);max-height:320px;overflow:auto;z-index:50}
+            .sift-search-menu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:8px 12px;border:0;background:transparent;text-align:left;cursor:pointer}
+            .sift-search-menu button:hover{background:#eff6ff}
+            .sift-search-menu strong{font-size:13px}
+            .sift-search-menu span{font-size:11px;color:#6b7280}
+            .sift-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+            .sift-pill{font-size:11px;padding:4px 8px;border-radius:999px;font-weight:600}
+            .sift-btn,.sift-tool{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#374151}
+            .sift-btn:hover,.sift-tool:hover{background:#f3f4f6}
+            .sift-btn.primary,.sift-tool.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+            .sift-btn.ghost{background:#f8fafc}
+            .sift-btn.danger{color:#b91c1c;border-color:#fecaca}
+            .sift-hint{padding:6px 16px;background:#f8fafc;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b}
+            .sift-stage{flex:1;position:relative;overflow:hidden;background-color:#f4f6f8;background-image:radial-gradient(#d7dee7 1px, transparent 1px);background-size:18px 18px;cursor:grab}
+            .sift-stage:active{cursor:grabbing}
+            .sift-canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+            .sift-lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+            .sift-card,.sift-org-card{position:relative;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.06);padding:18px 12px 10px;cursor:pointer;user-select:none}
+            .sift-card:hover,.sift-org-card:hover{box-shadow:0 8px 20px rgba(15,23,42,.1)}
+            .sift-card.is-selected,.sift-org-card.is-selected,.sift-card.is-focused{box-shadow:0 0 0 3px rgba(37,99,235,.28),0 8px 20px rgba(15,23,42,.1)}
+            .sift-card.is-focused{animation:siftPulse 1.2s ease}
+            .sift-card.is-drop,.sift-org-card.is-drop{outline:2px dashed #2563eb;background:#eff6ff}
+            .sift-card.is-open{border-style:dashed;background:#fffbeb}
+            .sift-card-accent{position:absolute;left:0;right:0;top:0;height:4px;border-radius:12px 12px 0 0}
+            .sift-avatar{position:absolute;top:-18px;left:50%;transform:translateX(-50%);border-radius:999px;object-fit:cover;border:3px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.15);background:#fff}
+            .sift-avatar-fallback{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+            .sift-card-dept{margin-top:18px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .sift-card-name{font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .sift-card-name.is-open{color:#b45309}
+            .sift-card-title,.sift-card-hours{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+            .sift-card-hours{display:flex;align-items:center;gap:4px;margin-top:2px}
+            .sift-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+            .sift-reports{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:#2563eb;font-size:11px;font-weight:600;cursor:pointer;padding:0;min-width:0}
+            .sift-reports.muted,.sift-reports .muted{color:#94a3b8;font-weight:500}
+            .sift-icon-btn{border:0;background:transparent;color:#94a3b8;cursor:pointer;padding:2px;border-radius:6px}
+            .sift-icon-btn:hover{background:#f1f5f9;color:#334155}
+            .sift-org-kicker{margin-top:8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;font-weight:700}
+            .sift-org-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .sift-card-menu{position:absolute;right:8px;bottom:36px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 10px 24px rgba(15,23,42,.12);display:flex;flex-direction:column;min-width:150px;z-index:5}
+            .sift-card-menu button{border:0;background:transparent;text-align:left;padding:8px 10px;font-size:12px;cursor:pointer}
+            .sift-card-menu button:hover{background:#f8fafc}
+            .sift-zoom{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;z-index:20}
+            .sift-zoom button{width:36px;height:36px;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer;font-weight:700}
+            .sift-minimap{position:absolute;right:60px;bottom:16px;width:160px;height:100px;background:rgba(255,255,255,.92);border:1px solid #d1d5db;border-radius:8px;overflow:hidden;z-index:20}
+            .sift-minimap svg{width:100%;height:100%}
+            .sift-drawer{position:absolute;top:0;right:0;width:min(360px,100%);height:100%;background:#fff;border-left:1px solid #e5e7eb;box-shadow:-12px 0 30px rgba(15,23,42,.08);z-index:30;display:flex;flex-direction:column}
+            .sift-drawer-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px;border-bottom:1px solid #f1f5f9}
+            .sift-drawer-kicker{font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+            .sift-drawer-title{font-size:18px;font-weight:700}
+            .sift-drawer-body{padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+            .sift-drawer-body label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#475569}
+            .sift-drawer-body input,.sift-drawer-body select{border:1px solid #d1d5db;border-radius:8px;padding:8px;font-size:13px;font-weight:500;color:#111827}
+            .sift-check{flex-direction:row!important;align-items:center;gap:8px!important}
+            .sift-photo-drop{border:1.5px dashed #cbd5e1;border-radius:10px;padding:12px;text-align:center;font-size:12px;color:#64748b;cursor:pointer}
+            .sift-photo-drop.has-photo{display:flex;align-items:center;justify-content:center;gap:8px;border-color:#86efac;background:#f0fdf4;color:#166534}
+            .sift-photo-drop img{width:36px;height:36px;border-radius:999px;object-fit:cover}
+            .sift-drawer-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+            .sift-unalloc{position:absolute;left:16px;right:16px;bottom:16px;max-width:720px;background:#fff;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 10px 24px rgba(15,23,42,.08);z-index:18}
+            .sift-unalloc-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;cursor:pointer;font-size:12px;font-weight:700}
+            .sift-unalloc-body{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px;max-height:140px;overflow:auto}
+            .sift-chip{display:flex;align-items:center;gap:6px;border:1px solid #e5e7eb;border-radius:999px;padding:4px 8px;background:#f8fafc;font-size:12px;cursor:grab}
+            .sift-team-panel{position:absolute;top:12px;left:12px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;z-index:19;box-shadow:0 8px 20px rgba(15,23,42,.08);font-size:12px}
+            @keyframes siftPulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.45)}100%{box-shadow:0 0 0 12px rgba(37,99,235,0)}}
+            @media (max-width:720px){
+              .sift-minimap{display:none}
+              .sift-unalloc{left:8px;right:56px;bottom:8px}
+              .sift-zoom{right:8px;bottom:64px}
+              .sift-drawer{width:100%}
+              .sift-brand h1{font-size:14px}
+              .sift-hint{font-size:11px}
+            }
           `}</style>
 
-          <div className="no-print sticky top-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-200 shadow-sm">
-            <div className="w-full px-4 py-3 flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-3">
+          <div className="no-print sift-top">
+            <div className="sift-top-row">
+              <div className="sift-brand">
                 <NFTYDoorLogo size={32} />
                 <div>
-                  <h1 className="text-xl font-bold text-gray-800 tracking-tight">NFTY — Aug 26, 2026</h1>
-                  <p className="text-xs text-gray-400 -mt-0.5">Organization Chart · {totalPeople} people</p>
+                  <h1>NFTY Org Chart</h1>
+                  <p>{totalPeople} people · {openRoles.length} open roles</p>
                 </div>
               </div>
-              <div className="flex-1 min-w-[200px] max-w-md relative">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input className="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="Search by name, title, or hours…" value={search} onChange={e => setSearch(e.target.value)} />
-                {search && <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={14} /></button>}
+              <div className="sift-search">
+                <span className="sift-search-icon"><Search size={15} /></span>
+                <input
+                  placeholder="Search people, titles, or hours"
+                  value={search}
+                  onChange={e => { setSearch(e.target.value); setSearchOpen(true); }}
+                  onFocus={() => setSearchOpen(true)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" && searchMatches[0]) revealPerson(searchMatches[0].id);
+                    if (e.key === "Escape") { setSearch(""); setSearchOpen(false); }
+                  }}
+                />
+                {searchOpen && search.trim() && (
+                  <div className="sift-search-menu">
+                    {searchMatches.length === 0 && <button type="button">No matches</button>}
+                    {searchMatches.map(p => (
+                      <button type="button" key={p.id} onClick={() => revealPerson(p.id)}>
+                        <strong>{p.name}</strong>
+                        <span>{p.title || "Team member"}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-              {search && searchIds.size > 0 && <span className="text-xs text-blue-600 font-medium">{searchIds.size} match{searchIds.size !== 1 ? "es" : ""}</span>}
-              <div className="flex items-center gap-2 ml-auto flex-wrap">
-                {cloudState === "loading" && <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-600">Cloud…</span>}
-                {cloudState === "ready" && <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-indigo-100 text-indigo-700">Shared</span>}
-                {cloudState === "off" && <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-500">Local only</span>}
-                {cloudState === "error" && <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-red-100 text-red-700" title="Shared save is unavailable. Edits still save in this browser.">Cloud error</span>}
-                <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${saveStatus === "saved" ? "bg-green-100 text-green-700" : saveStatus === "saving" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600"}`}>
-                  {saveStatus === "saved" ? "✓ Saved" : saveStatus === "saving" ? "Saving…" : "⚠ Save failed"}
+              <div className="sift-actions">
+                {cloudState === "loading" && <span className="sift-pill" style={{ background: "#f1f5f9", color: "#475569" }}>Cloud…</span>}
+                {cloudState === "ready" && <span className="sift-pill" style={{ background: "#e0e7ff", color: "#3730a3" }}>Shared</span>}
+                {cloudState === "off" && <span className="sift-pill" style={{ background: "#f1f5f9", color: "#64748b" }}>Local only</span>}
+                {cloudState === "error" && <span className="sift-pill" style={{ background: "#fee2e2", color: "#b91c1c" }}>Cloud error</span>}
+                <span className="sift-pill" style={{ background: saveStatus === "saved" ? "#dcfce7" : saveStatus === "saving" ? "#fef3c7" : "#fee2e2", color: saveStatus === "saved" ? "#166534" : saveStatus === "saving" ? "#92400e" : "#b91c1c" }}>
+                  {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : "Save failed"}
                 </span>
-                <button onClick={() => setShowOpenRoles(v => !v)} className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border transition ${showOpenRoles ? "bg-amber-50 border-amber-300 text-amber-700" : "bg-gray-100 border-gray-300 text-gray-500"}`}>
-                  {showOpenRoles ? <Eye size={14} /> : <EyeOff size={14} />}{openRoles.length} Open
-                </button>
-                <button onClick={() => set(ts => [...ts, makeTeam("New Division")])} className="flex items-center gap-1 text-sm bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition"><Plus size={14} />Division</button>
-                <button onClick={handlePrint} className="flex items-center gap-1 text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition"><Printer size={14} />Print</button>
-                <button onClick={handleExportCSV} className="flex items-center gap-1 text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition"><Download size={14} />Excel</button>
-                <button onClick={handleExport} className="flex items-center gap-1 text-sm bg-gray-700 text-white px-3 py-1.5 rounded-lg hover:bg-gray-800 transition"><Copy size={14} />{exportMsg || "JSON"}</button>
-                <button onClick={handleImport} className="flex items-center gap-1 text-sm border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition"><Download size={14} />Import</button>
+                <button className="sift-tool" onClick={() => setShowOpenRoles(v => !v)}>{showOpenRoles ? <Eye size={14} /> : <EyeOff size={14} />}{openRoles.length} Open</button>
+                {rootFocusId && <button className="sift-tool" onClick={() => setRootFocusId(null)}>Show full org</button>}
+                <button className="sift-tool" onClick={() => set(ts => [...ts, makeTeam("New Division")])}><Plus size={14} />Division</button>
+                <button className="sift-tool primary" onClick={handlePrint}><Printer size={14} />Print</button>
+                <button className="sift-tool" onClick={handleExportCSV}><Download size={14} />Excel</button>
+                <button className="sift-tool" onClick={handleExport}><Copy size={14} />{exportMsg || "JSON"}</button>
+                <button className="sift-tool" onClick={handleImport}>Import</button>
               </div>
             </div>
-            <div className="bg-blue-50 border-t border-blue-100 px-4 py-1.5 flex items-center gap-2 text-xs text-blue-600">
-              <Crown size={12} />
-              <span>Shared team chart — edits save for everyone. Drag a person onto a team's <strong>crown drop zone</strong> to set them as head, or onto the team body to move them as a member.</span>
-            </div>
+            <div className="sift-hint">Drag the canvas to pan · scroll to zoom · search jumps to a person · drop a card on a manager to reassign · Shift-drop on a lead to make them the team lead</div>
           </div>
 
-          <div className="no-print w-full px-4 py-8 overflow-x-auto">
-            <div className="flex justify-center mb-4">
-              <div className="bg-gradient-to-r from-blue-700 to-blue-900 text-white rounded-xl shadow-lg px-10 py-4 flex items-center gap-4">
-                <NFTYDoorLogo size={48} />
-                <div className="text-left">
-                  <p className="font-bold text-xl tracking-wide">NFTY — Aug 26, 2026</p>
-                  <p className="text-xs opacity-80">Management</p>
+          <div
+            className="no-print sift-stage"
+            ref={viewportRef}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerLeave={onPointerUp}
+            onClick={() => { setSelectedId(null); setSelectedTeamId(null); setSearchOpen(false); }}
+            onDragOver={e => e.preventDefault()}
+          >
+            <div className="sift-canvas" ref={canvasRef} style={{ width: layout.width, height: layout.height }}>
+              <svg className="sift-lines" width={layout.width} height={layout.height}>
+                {layout.links.map((link, i) => {
+                  const midY = link.fromY + V_GAP / 2;
+                  const xs = link.children.map(c => c.x);
+                  const minX = Math.min(...xs);
+                  const maxX = Math.max(...xs);
+                  return (
+                    <g key={i} stroke="#94a3b8" strokeWidth="1.6" fill="none">
+                      <path d={`M ${link.fromX} ${link.fromY} V ${midY}`} />
+                      {link.children.length > 1 && <path d={`M ${minX} ${midY} H ${maxX}`} />}
+                      {link.children.map((c, ci) => <path key={ci} d={`M ${c.x} ${midY} V ${c.y}`} />)}
+                    </g>
+                  );
+                })}
+              </svg>
+              {layout.positions.map(pos => pos.node.kind === "person" ? (
+                <div key={pos.node.id} style={{ position: "absolute", left: pos.x, top: pos.y }}>
+                  <SiftPersonCard
+                    node={pos.node}
+                    selected={selectedId === pos.node.id}
+                    focused={focusId === pos.node.id}
+                    collapsed={collapsedSet}
+                    draggingId={draggingId}
+                    dropTargetId={dropTargetId}
+                    onSelect={id => { setSelectedId(id); setSelectedTeamId(null); }}
+                    onToggle={toggleNode}
+                    onExpandAll={expandAllUnder}
+                    onFocusHere={id => { setRootFocusId(id); setCollapsed(prev => { const n = new Set(prev || collectDefaultCollapsed(forest)); n.delete(id); return n; }); }}
+                    onDragStart={setDraggingId}
+                    onDropPerson={handleMovePerson}
+                    onDropHead={handleMakeHead}
+                  />
                 </div>
-              </div>
+              ) : (
+                <div key={pos.node.id} style={{ position: "absolute", left: pos.x, top: pos.y }}>
+                  <SiftOrgCard
+                    node={pos.node}
+                    selected={selectedTeamId === pos.node.teamId}
+                    collapsed={collapsedSet}
+                    dropTargetId={dropTargetId}
+                    onSelectTeam={id => { setSelectedTeamId(id); setSelectedId(null); }}
+                    onToggle={toggleNode}
+                    onDropPerson={handleMovePerson}
+                  />
+                </div>
+              ))}
             </div>
-            <div className="flex justify-center"><div className="w-px h-6 bg-gray-300" /></div>
 
-            {managementRoot?.head && (
-              <div className="flex justify-center mb-4">
-                <PersonCard person={managementRoot.head} accent={ACCENT_COLORS[0]}
-                  onUpdate={p => set(ts => updateTeamR(ts, managementRoot.id, { head: p }))}
-                  onDelete={() => set(ts => updateTeamR(ts, managementRoot.id, { head: null }))}
-                  isSearchMatch={searchIds.has(managementRoot.head.id)} />
-              </div>
+            <div className="sift-zoom">
+              <button type="button" onClick={() => zoomBy(1.15)} aria-label="Zoom in">+</button>
+              <button type="button" onClick={() => zoomBy(0.87)} aria-label="Zoom out">−</button>
+              <button type="button" onClick={fitView} aria-label="Fit chart" title={`${zoomLabel}%`}><Maximize size={14} /></button>
+            </div>
+
+            <div className="sift-minimap" onClick={e => e.stopPropagation()}>
+              <svg viewBox={`0 0 ${layout.width} ${layout.height}`} preserveAspectRatio="xMidYMid meet">
+                {layout.positions.map(p => (
+                  <rect key={p.node.id} x={p.x} y={p.y} width={p.w} height={p.h} rx="8" fill={p.node.id === focusId ? "#2563eb" : "#cbd5e1"} />
+                ))}
+              </svg>
+            </div>
+
+            {selectedMeta && (
+              <EditPersonDrawer
+                person={selectedMeta.person}
+                teams={teams}
+                meta={selectedMeta}
+                onClose={() => setSelectedId(null)}
+                onSave={savePerson}
+                onDelete={deleteSelected}
+                onMove={handleMovePerson}
+                onMakeHead={handleMakeHead}
+                onAddPerson={(id) => set(ts => addPersonR(ts, id))}
+                onAddSubteam={(id) => set(ts => addSubteamR(ts, id))}
+              />
             )}
 
-            <div className="flex justify-center"><div className="w-px h-6 bg-gray-300" /></div>
-            <div className="flex justify-center"><div className="h-px bg-gray-300 w-2/3 max-w-4xl" /></div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mt-0 w-full">
-              {mgmtBranches.map((branch, i) => {
-                const grad = i === 0 ? "from-blue-600 to-blue-700" : "from-violet-600 to-violet-700";
-                const border = i === 0 ? "border-blue-200" : "border-violet-200";
-                const bg = i === 0 ? "bg-blue-50/40" : "bg-violet-50/40";
-
-                return (
-                  <div key={branch.id} className={`flex flex-col items-center rounded-2xl border ${border} ${bg} p-6 pt-0 overflow-x-auto min-w-0 w-full`}>
-                    <div className="w-px h-6 bg-gray-300" />
-                    {branch.head && (
-                      <div className={`bg-gradient-to-r ${grad} text-white rounded-xl shadow-lg px-8 py-4 text-center mb-4 w-full max-w-xs`}>
-                        <p className="text-xs uppercase tracking-widest opacity-80 mb-1">{branch.head.title}</p>
-                        <p className="font-bold text-lg">{branch.head.name}</p>
-                      </div>
-                    )}
-                    <div className="w-px h-4 bg-gray-300" />
-
-                    {branch.subteams?.length > 0 && (
-                      <>
-                        {branch.subteams.length > 1 && <div className="flex justify-center w-full"><div className="h-px bg-gray-300" style={{ width: `${Math.min(branch.subteams.length * 320, 900)}px` }} /></div>}
-                        <div className="flex flex-wrap gap-8 justify-center w-full">
-                          {branch.subteams.map((st, si) => (
-                            <div key={st.id} className="flex flex-col items-center" style={{ minWidth: 288 }}>
-                              <div className="w-px h-4 bg-gray-300" />
-                              <TeamNode team={st} accent={ACCENT_COLORS[(i * 4 + si) % ACCENT_COLORS.length]} depth={1} {...sharedNodeProps} />
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            {selectedTeam && !selectedMeta && (
+              <div className="sift-team-panel" onClick={e => e.stopPropagation()}>
+                <strong>{selectedTeam.name}</strong>
+                <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                  <button className="sift-btn" onClick={() => set(ts => addPersonR(ts, selectedTeam.id))}>Add person</button>
+                  <button className="sift-btn" onClick={() => set(ts => addSubteamR(ts, selectedTeam.id))}>Add team</button>
+                  <button className="sift-btn danger" onClick={() => { if (confirm("Delete team '" + selectedTeam.name + "' and all contents?")) { set(ts => deleteTeamR(ts, selectedTeam.id)); setSelectedTeamId(null); } }}>Delete</button>
+                </div>
+              </div>
+            )}
 
             {unallocatedTeam && (
-              <div className="w-full mt-12">
-                <div className="bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden">
-                  <div className="bg-slate-600 text-white px-6 py-3 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Users size={16} />
-                      <h2 className="font-semibold text-sm">Unallocated — {(unallocatedTeam.people || []).filter(p => showOpenRoles || !p.isTBD).length} people</h2>
-                    </div>
-                    <p className="text-xs opacity-80">Drag people into teams above when ready</p>
-                  </div>
-                  <div className="p-6 bg-slate-50"
-                    onDragOver={e => e.preventDefault()}
-                    onDrop={e => { e.preventDefault(); const pid = e.dataTransfer.getData("personId"); if (pid) handleMovePerson(pid, unallocatedTeam.id); }}>
-                    <div className="flex flex-wrap gap-3 justify-center">
-                      {(showOpenRoles ? (unallocatedTeam.people || []) : (unallocatedTeam.people || []).filter(p => !p.isTBD)).map(p => (
-                        <PersonCard key={p.id} person={p} accent={TEAM_COLORS.slate}
-                          onUpdate={up => set(ts => updatePersonR(ts, unallocatedTeam.id, up))}
-                          onDelete={id => set(ts => deletePersonR(ts, unallocatedTeam.id, id))}
-                          isSearchMatch={searchIds.has(p.id)} />
-                      ))}
-                    </div>
-                  </div>
+              <div className="sift-unalloc" onClick={e => e.stopPropagation()}
+                onDragOver={e => e.preventDefault()}
+                onDrop={e => { e.preventDefault(); const pid = e.dataTransfer.getData("personId"); if (pid) handleMovePerson(pid, unallocatedTeam.id); }}>
+                <div className="sift-unalloc-head" onClick={() => setUnallocatedOpen(v => !v)}>
+                  <span>Unallocated · {(unallocatedTeam.people || []).filter(p => showOpenRoles || !p.isTBD).length}</span>
+                  <span>{unallocatedOpen ? "Hide" : "Show"}</span>
                 </div>
-              </div>
-            )}
-
-            {openRoles.length > 0 && (
-              <div className="w-full max-w-3xl mx-auto mt-12 mb-4">
-                <div className="bg-white rounded-xl shadow-md border border-amber-200 overflow-hidden">
-                  <div className="bg-amber-50 px-6 py-3 border-b border-amber-200 flex items-center gap-2">
-                    <AlertCircle size={16} className="text-amber-600" />
-                    <h2 className="font-semibold text-amber-800 text-sm">Hiring Summary — {openRoles.length} Open Position{openRoles.length !== 1 ? "s" : ""}</h2>
+                {unallocatedOpen && (
+                  <div className="sift-unalloc-body">
+                    {(showOpenRoles ? (unallocatedTeam.people || []) : (unallocatedTeam.people || []).filter(p => !p.isTBD)).map(p => (
+                      <div key={p.id} className="sift-chip" draggable
+                        onDragStart={e => { e.dataTransfer.setData("personId", p.id); e.dataTransfer.effectAllowed = "move"; }}
+                        onClick={() => setSelectedId(p.id)}>
+                        {p.name}
+                      </div>
+                    ))}
                   </div>
-                  <table className="w-full text-sm">
-                    <thead><tr className="border-b border-gray-100 text-left text-gray-500"><th className="px-6 py-2 font-medium">#</th><th className="px-6 py-2 font-medium">Position</th><th className="px-6 py-2 font-medium">Team</th><th className="px-6 py-2 font-medium">Hiring Manager</th></tr></thead>
-                    <tbody>{openRoles.map((r, idx) => <tr key={idx} className="border-b border-gray-50 hover:bg-amber-50/50"><td className="px-6 py-2 text-gray-400">{idx + 1}</td><td className="px-6 py-2 font-medium text-gray-800">{r.title}</td><td className="px-6 py-2 text-gray-600">{r.team}</td><td className="px-6 py-2 text-gray-600">{r.hiringManager}</td></tr>)}</tbody>
-                  </table>
-                </div>
+                )}
               </div>
             )}
           </div>
-          <div className="no-print text-center py-6 text-xs text-gray-400">NFTYDoor Org Chart — Click any card to edit · Drag to move · {new Date().toLocaleDateString()}</div>
 
           <PrintLayout teams={teams} />
         </div>
